@@ -10,6 +10,7 @@ import 'admin_community_page.dart';
 import 'admin_bible_characters_page.dart';
 import 'admin_bible_trivia_page.dart';
 import 'admin_bible_word_search_page.dart';
+import 'admin_bible_studies_page.dart';
 
 class AdminLoginPage extends StatefulWidget {
   const AdminLoginPage({super.key});
@@ -702,6 +703,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         const SizedBox(height: 6),
         const Text('Find existing posts and keep the NGN experience up to date.'),
         const SizedBox(height: 18),
+        actionTile(title: 'Bible Study Library', subtitle: 'Write, review, publish and schedule Bible studies', icon: Icons.menu_book_rounded, onTap: () => openPage(const AdminBibleStudiesPage())),
         actionTile(title: 'Published Content', subtitle: 'Devotionals, teachings, announcements, events and verses', icon: Icons.edit_note_rounded, onTap: () => openPage(const AdminContentManagerPage())),
         actionTile(title: 'Community Moderation', subtitle: 'Manage community activity', icon: Icons.groups_rounded, onTap: () => openPage(const AdminCommunityPage())),
         actionTile(title: 'Media Storage', subtitle: 'Manage uploaded media', icon: Icons.cloud_rounded, onTap: () => openPage(const AdminStoragePage())),
@@ -717,6 +719,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         const SizedBox(height: 6),
         const Text('Maintain the Bible games and their content libraries.'),
         const SizedBox(height: 18),
+        actionTile(title: 'Bible Study Library', subtitle: 'Create, review and schedule ministry studies', icon: Icons.menu_book_rounded, onTap: () => openPage(const AdminBibleStudiesPage())),
         actionTile(title: 'Bible Character Bank', subtitle: 'Manage Guess the Bible Character entries', icon: Icons.person_search_rounded, onTap: () => openPage(const AdminBibleCharactersPage())),
         actionTile(title: 'Bible Trivia Question Bank', subtitle: 'Manage Bible quiz questions', icon: Icons.quiz_rounded, onTap: () => openPage(const AdminBibleTriviaPage())),
         actionTile(title: 'Word Search Puzzle Bank', subtitle: 'Manage categories and puzzles', icon: Icons.grid_on_rounded, onTap: () => openPage(const AdminBibleWordSearchPage())),
