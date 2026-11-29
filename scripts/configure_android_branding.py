@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the approved Holy Word NGN Android launcher label before packaging."""
+"""Apply the approved Holy Word NGN Android launcher label and icon reference."""
 from pathlib import Path
 import re
 
@@ -8,13 +8,23 @@ icon = Path("assets/branding/ngn_app_icon-3.png")
 
 if not manifest.is_file():
     raise SystemExit(f"Android manifest not found: {manifest}")
-if not icon.is_file():
-    raise SystemExit(f"Approved launcher icon asset not found: {icon}")
+if not icon.is_file() or icon.stat().st_size == 0:
+    raise SystemExit(f"Approved launcher icon asset not found or empty: {icon}")
 
 source = manifest.read_text(encoding="utf-8")
-pattern = r'(<application\b[^>]*\bandroid:label=")[^"]*(")'
-updated, count = re.subn(pattern, r'\1Holy Word NGN\2', source, count=1)
-if count != 1:
-    raise SystemExit("Could not find android:label on the application element.")
+match = re.search(r"<application\\b[^>]*>", source, flags=re.DOTALL)
+if match is None:
+    raise SystemExit("Could not find the Android application element.")
+
+tag = match.group(0)
+tag, label_count = re.subn(r'android:label="[^"]*"', 'android:label="Holy Word NGN"', tag, count=1)
+if label_count == 0:
+    tag = tag[:-1] + ' android:label="Holy Word NGN">'
+
+tag, icon_count = re.subn(r'android:icon="[^"]*"', 'android:icon="@mipmap/ic_launcher"', tag, count=1)
+if icon_count == 0:
+    tag = tag[:-1] + ' android:icon="@mipmap/ic_launcher">'
+
+updated = source[:match.start()] + tag + source[match.end():]
 manifest.write_text(updated, encoding="utf-8")
-print("Android launcher label set to Holy Word NGN.")
+print("Android launcher label and generated launcher icon reference set.")
