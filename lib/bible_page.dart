@@ -10,6 +10,7 @@ import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
 import 'bible_cross_references_page.dart';
 import 'bible_study_library_page.dart';
+import 'home_screen_widget_service.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({super.key});
@@ -361,6 +362,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
       await prefs.setString(key, DateTime.now().toIso8601String());
     }
     if (mounted) setState(() => _chapterCompleted = !_chapterCompleted);
+    await HomeScreenWidgetService.refreshProgressAndPrayerWidgets();
   }
 
   Future<void> _loadBookmarks() async {
