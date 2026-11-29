@@ -301,6 +301,7 @@ class BibleChapterPage extends StatefulWidget {
 class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
   bool _chapterCompleted = false;
+  Map<String, int> _highlights = {};
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
   String _key(int verse) => '${widget.book}|${widget.chapter}|$verse';
@@ -310,6 +311,25 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     super.initState();
     _loadBookmarks();
     _loadChapterProgress();
+    _loadHighlights();
+  }
+
+  Future<void> _loadHighlights() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString('bible_verse_highlights_v1');
+    if (!mounted || raw == null) return;
+    try {
+      final decoded = (jsonDecode(raw) as Map).map((key, value) => MapEntry(key.toString(), (value as num).toInt()));
+      setState(() => _highlights = decoded);
+    } catch (_) {}
+  }
+
+  Future<void> _setHighlight(BibleVerse verse, int colorValue) async {
+    final key = _key(verse.number);
+    if (colorValue == 0) { _highlights.remove(key); } else { _highlights[key] = colorValue; }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('bible_verse_highlights_v1', jsonEncode(_highlights));
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadChapterProgress() async {
@@ -427,7 +447,9 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             itemBuilder: (context, index) {
               final verse = verses[index];
               final bookmarked = _bookmarks.contains(_key(verse.number));
+              final highlight = _highlights[_key(verse.number)];
               return Card(
+                color: highlight == null ? null : Color(highlight).withValues(alpha: 0.20),
                 margin: const EdgeInsets.only(bottom: 10),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
@@ -460,6 +482,10 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                           if (value == 'bookmark') _toggleBookmark(verse);
                           if (value == 'note') _editNote(verse);
                           if (value == 'copy') _copyVerse(verse);
+                          if (value == 'yellow') _setHighlight(verse, 0xFFFFD54F);
+                          if (value == 'green') _setHighlight(verse, 0xFFA5D6A7);
+                          if (value == 'blue') _setHighlight(verse, 0xFF90CAF9);
+                          if (value == 'clearHighlight') _setHighlight(verse, 0);
                         },
                         itemBuilder: (_) => [
                           const PopupMenuItem(
@@ -478,6 +504,10 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                               title: Text(bookmarked ? 'Remove bookmark' : 'Bookmark verse'),
                             ),
                           ),
+                          const PopupMenuItem(value: 'yellow', child: Text('Highlight yellow')),
+                          const PopupMenuItem(value: 'green', child: Text('Highlight green')),
+                          const PopupMenuItem(value: 'blue', child: Text('Highlight blue')),
+                          if (highlight != null) const PopupMenuItem(value: 'clearHighlight', child: Text('Remove highlight')),
                           const PopupMenuItem(
                             value: 'note',
                             child: ListTile(
