@@ -110,8 +110,6 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
 
   Future<void> _stop() async {
     _playSession++;
-    _playSession++;
-    _playSession++;
     await _tts.stop();
     if (mounted) setState(() { _playing = false; _paused = false; _index = 0; });
   }
@@ -126,6 +124,7 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
     final index = _chapters.indexOf(_chapter);
     final next = index + delta;
     if (next < 0 || next >= _chapters.length) return;
+    _playSession++;
     await _tts.stop();
     if (mounted) setState(() { _playing = false; _paused = false; _index = 0; });
     try {
@@ -180,6 +179,7 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
               divisions: _verses.length > 1 ? _verses.length - 1 : null,
               value: _index.toDouble(),
               onChanged: (value) async {
+                _playSession++;
                 await _tts.stop();
                 setState(() { _index = value.round(); _playing = false; _paused = false; });
               },
