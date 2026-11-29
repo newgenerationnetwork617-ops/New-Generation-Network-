@@ -75,8 +75,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Generate Android launcher icons
-        run: dart run flutter_launcher_icons
+      - name: Regenerate Android launcher icons from approved NGN artwork
+        run: |
+          find android/app/src/main/res -type f -name 'ic_launcher*.png' -delete
+          dart run flutter_launcher_icons
 
       - name: Prepare bundled offline WEB Bible data
         run: bash scripts/prepare_bible_data.sh
