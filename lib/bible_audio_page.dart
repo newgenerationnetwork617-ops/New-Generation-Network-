@@ -3,19 +3,21 @@ import 'package:flutter_tts/flutter_tts.dart';
 
 import 'bible_repository.dart';
 
-/// Uses the Android device's installed speech engine. No narration audio is
-/// downloaded or streamed; verse text is read locally by the device.
+/// Reads the bundled WEB text through Android's installed speech engine.
+/// No audio files are downloaded or streamed.
 class BibleAudioPage extends StatefulWidget {
   const BibleAudioPage({
     super.key,
     required this.book,
     required this.chapter,
     required this.verses,
+    required this.repository,
   });
 
   final String book;
   final int chapter;
   final List<BibleVerse> verses;
+  final BibleRepository repository;
 
   @override
   State<BibleAudioPage> createState() => _BibleAudioPageState();
@@ -23,6 +25,9 @@ class BibleAudioPage extends StatefulWidget {
 
 class _BibleAudioPageState extends State<BibleAudioPage> {
   final FlutterTts _tts = FlutterTts();
+  late int _chapter;
+  late List<BibleVerse> _verses;
+  List<int> _chapters = [];
   int _index = 0;
   double _rate = 0.45;
   bool _playing = false;
@@ -33,7 +38,19 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
   @override
   void initState() {
     super.initState();
+    _chapter = widget.chapter;
+    _verses = widget.verses;
+    _loadChapterList();
     _configure();
+  }
+
+  Future<void> _loadChapterList() async {
+    try {
+      final chapters = await widget.repository.chapters(widget.book);
+      if (mounted) setState(() => _chapters = chapters.map((e) => e.number).toList());
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load chapter list: $e');
+    }
   }
 
   Future<void> _configure() async {
@@ -48,22 +65,19 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
         setState(() {
           _playing = false;
           _paused = false;
-          _error = 'The phone speech engine could not read this passage: $message';
+          _error = 'The installed phone speech engine could not read this passage: $message';
         });
       });
       if (mounted) setState(() => _ready = true);
     } catch (e) {
-      if (mounted) setState(() => _error = 'Text-to-speech is unavailable on this device. Check that a speech engine is installed in Android settings. $e');
+      if (mounted) setState(() => _error = 'Text-to-speech is unavailable. Install or enable an English speech voice in Android settings. $e');
     }
   }
 
-  String _utterance() {
-    final text = widget.verses.skip(_index).map((v) => v.text).join(' ');
-    return text;
-  }
+  String _utterance() => _verses.skip(_index).map((v) => v.text).join(' ');
 
   Future<void> _speak() async {
-    if (!_ready || widget.verses.isEmpty) return;
+    if (!_ready || _verses.isEmpty) return;
     await _tts.stop();
     await _tts.setSpeechRate(_rate);
     if (!mounted) return;
@@ -73,10 +87,7 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
 
   void _onComplete() {
     if (!mounted) return;
-    setState(() { _playing = false; _paused = false; });
-    if (_index < widget.verses.length - 1) {
-      setState(() => _index = widget.verses.length - 1);
-    }
+    setState(() { _playing = false; _paused = false; _index = _verses.isEmpty ? 0 : _verses.length - 1; });
   }
 
   Future<void> _pause() async {
@@ -99,6 +110,21 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
     await _tts.setSpeechRate(value);
   }
 
+  Future<void> _goToChapter(int delta) async {
+    if (_chapters.isEmpty) return;
+    final index = _chapters.indexOf(_chapter);
+    final next = index + delta;
+    if (next < 0 || next >= _chapters.length) return;
+    await _tts.stop();
+    if (mounted) setState(() { _playing = false; _paused = false; _index = 0; });
+    try {
+      final verses = await widget.repository.verses(widget.book, _chapters[next]);
+      if (mounted) setState(() { _chapter = _chapters[next]; _verses = verses; });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Could not load chapter: $e');
+    }
+  }
+
   @override
   void dispose() {
     _tts.stop();
@@ -108,25 +134,40 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
 
   @override
   Widget build(BuildContext context) {
-    final currentVerse = widget.verses.isEmpty ? 0 : widget.verses[_index].number;
+    final currentVerse = _verses.isEmpty ? 0 : _verses[_index].number;
+    final chapterIndex = _chapters.indexOf(_chapter);
     return Scaffold(
-      appBar: AppBar(title: Text('Listen • ${widget.book} ${widget.chapter}')),
+      appBar: AppBar(
+        title: Text('Listen • ${widget.book} $_chapter'),
+        actions: [
+          IconButton(
+            tooltip: 'Previous chapter',
+            onPressed: chapterIndex > 0 ? () => _goToChapter(-1) : null,
+            icon: const Icon(Icons.skip_previous_rounded),
+          ),
+          IconButton(
+            tooltip: 'Next chapter',
+            onPressed: chapterIndex >= 0 && chapterIndex < _chapters.length - 1 ? () => _goToChapter(1) : null,
+            icon: const Icon(Icons.skip_next_rounded),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           const Icon(Icons.record_voice_over_rounded, size: 58),
           const SizedBox(height: 12),
-          Text('${widget.book} ${widget.chapter}', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+          Text('${widget.book} $_chapter', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 6),
-          const Text('Uses your phone’s speech engine. Internet and audio downloads are not required once the Bible is installed.', textAlign: TextAlign.center),
+          const Text('Narration uses your phone’s installed speech voice. No audio download or streaming is used. Offline playback depends on having an offline English voice installed on the phone.', textAlign: TextAlign.center),
           const SizedBox(height: 24),
-          if (widget.verses.isEmpty) const Text('No verse text is available for this chapter.'),
-          if (widget.verses.isNotEmpty) ...[
-            Text('Starting at verse $currentVerse of ${widget.verses.last.number}', textAlign: TextAlign.center),
+          if (_verses.isEmpty) const Text('No verse text is available for this chapter.'),
+          if (_verses.isNotEmpty) ...[
+            Text('Starting at verse $currentVerse of ${_verses.last.number}', textAlign: TextAlign.center),
             Slider(
               min: 0,
-              max: (widget.verses.length - 1).toDouble(),
-              divisions: widget.verses.length > 1 ? widget.verses.length - 1 : null,
+              max: (_verses.length - 1).toDouble(),
+              divisions: _verses.length > 1 ? _verses.length - 1 : null,
               value: _index.toDouble(),
               onChanged: (value) async {
                 await _tts.stop();
@@ -136,19 +177,19 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(widget.verses.skip(_index).map((v) => '${v.number}. ${v.text}').join('\n\n')),
+                child: Text(_verses.skip(_index).map((v) => '${v.number}. ${v.text}').join('\n\n')),
               ),
             ),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                IconButton(tooltip: 'Restart', onPressed: _stop, icon: const Icon(Icons.stop_circle_outlined, size: 32)),
+                IconButton(tooltip: 'Stop and restart chapter', onPressed: _stop, icon: const Icon(Icons.stop_circle_outlined, size: 32)),
                 const SizedBox(width: 14),
                 FilledButton.icon(
                   onPressed: !_ready ? null : (_playing ? _pause : _speak),
                   icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
-                  label: Text(_playing ? 'Pause' : (_paused ? 'Resume from verse $currentVerse' : 'Play chapter')),
+                  label: Text(_playing ? 'Pause' : (_paused ? 'Resume from selected verse' : 'Play chapter')),
                 ),
               ],
             ),
