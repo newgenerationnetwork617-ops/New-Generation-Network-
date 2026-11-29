@@ -39,6 +39,12 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate missing Android platform scaffold
+        run: |
+          if [[ ! -d android ]]; then
+            flutter create --platforms=android --org com.example --project-name new_generation_network .
+          fi
+
       - name: Install dependencies
         run: flutter pub get
 
