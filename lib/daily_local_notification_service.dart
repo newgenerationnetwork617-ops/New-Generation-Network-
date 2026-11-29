@@ -22,9 +22,11 @@ class DailyLocalNotificationService {
   static const String dailyVerseEnabledKey = 'ngn_local_daily_verse_enabled';
   static const String devotionalEnabledKey = 'ngn_local_devotional_enabled';
   static const String eveningReflectionEnabledKey = 'ngn_local_evening_reflection_enabled';
-  // Keep at most 63 pending reminders for iOS compatibility (21 days × 3).
-  // Keep room under iOS's 64-pending-notification limit for greetings.
-  static const int _rollingDays = 15;
+  static const String prayerReminderEnabledKey = 'ngn_local_prayer_reminder_enabled';
+  static const String prayerReminderTimeKey = 'ngn_local_prayer_reminder_time';
+  // Keep the rolling schedule below iOS's 64-pending-notification limit.
+  // 12 days × 4 daily reminders + 6 monthly + 5 special = 59.
+  static const int _rollingDays = 12;
   static const int _monthlyGreetingCount = 6;
   static const int _greetingNotificationBase = 900100;
   static const int _specialGreetingBase = 900200;
@@ -32,6 +34,7 @@ class DailyLocalNotificationService {
   static const int _verseNotificationOffset = 1;
   static const int _devotionalNotificationOffset = 2;
   static const int _eveningNotificationOffset = 3;
+  static const int _prayerNotificationOffset = 4;
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -142,6 +145,29 @@ class DailyLocalNotificationService {
     await scheduleUpcoming();
   }
 
+  Future<bool> prayerReminderEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(prayerReminderEnabledKey) ?? false;
+  }
+
+  Future<TimeOfDay> prayerReminderTime() async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = prefs.getString(prayerReminderTimeKey) ?? '20:30';
+    final parts = value.split(':');
+    return TimeOfDay(hour: int.tryParse(parts.first) ?? 20, minute: int.tryParse(parts.last) ?? 30);
+  }
+
+  Future<void> setPrayerReminder({
+    required bool enabled,
+    required TimeOfDay time,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(prayerReminderEnabledKey, enabled);
+    await prefs.setString(prayerReminderTimeKey, '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}');
+    if (enabled && !await requestPermissions()) return;
+    await scheduleUpcoming();
+  }
+
   Future<bool> specialGreetingsEnabled() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(specialGreetingsEnabledKey) ?? true;
@@ -173,6 +199,8 @@ class DailyLocalNotificationService {
     final verseEnabled = await dailyVerseEnabled();
     final devotionalIsEnabled = await devotionalEnabled();
     final eveningIsEnabled = await eveningReflectionEnabled();
+    final prayerIsEnabled = await prayerReminderEnabled();
+    final prayerTime = await prayerReminderTime();
     final greetingsEnabled = await specialGreetingsEnabled();
 
     final now = DateTime.now();
@@ -188,6 +216,9 @@ class DailyLocalNotificationService {
       );
       await _plugin.cancel(
         id: _notificationId(date, _eveningNotificationOffset),
+      );
+      await _plugin.cancel(
+        id: _notificationId(date, _prayerNotificationOffset),
       );
     }
 
@@ -242,6 +273,19 @@ class DailyLocalNotificationService {
             body: 'Have you read your Bible today? Have you gone through your devotion? What have you heard from God today? Take a moment to reflect.',
             scheduledAt: scheduledAt,
             payload: 'reflection:${_dateKey(date)}',
+          );
+        }
+      }
+
+      if (prayerIsEnabled) {
+        final scheduledAt = _scheduledTime(date, prayerTime.hour, prayerTime.minute);
+        if (scheduledAt.isAfter(now)) {
+          await _schedule(
+            id: _notificationId(date, _prayerNotificationOffset),
+            title: 'NGN • Prayer Reminder',
+            body: 'Pause, be still, and spend a moment in prayer. Your private prayer journal is ready whenever you need it.',
+            scheduledAt: scheduledAt,
+            payload: 'prayer:${_dateKey(date)}',
           );
         }
       }
