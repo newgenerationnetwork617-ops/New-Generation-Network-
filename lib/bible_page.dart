@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,7 +7,6 @@ import 'bible_audio_page.dart';
 import 'bible_saved_page.dart';
 import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
-import 'bible_cross_references_page.dart';
 import 'bible_study_library_page.dart';
 import 'home_screen_widget_service.dart';
 import 'hymn_library_page.dart';
@@ -32,23 +30,7 @@ class _BiblePageState extends State<BiblePage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Holy Bible'),
-        actions: [
-          IconButton(
-            tooltip: 'Saved Bible',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleSavedPage())),
-            icon: const Icon(Icons.bookmarks_rounded),
-          ),
-          IconButton(
-            tooltip: 'My Prayer Journal',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage())),
-            icon: const Icon(Icons.volunteer_activism_rounded),
-          ),
-          IconButton(
-            tooltip: 'Search Bible',
-            onPressed: () => showSearch(context: context, delegate: BibleSearchDelegate(repository)),
-            icon: const Icon(Icons.search_rounded),
-          ),
-        ],
+        actions: [],
       ),
       body: Column(children: [
         Padding(
@@ -76,44 +58,19 @@ class _BiblePageState extends State<BiblePage> {
               children: [
                 Card(
                   child: ListTile(
+                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.grid_view_rounded, color: Color(0xFFE0AD25))),
+                    title: const Text('Bible Tools'),
+                    subtitle: const Text('Search, bookmarks, prayer journal, plans and more'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BibleToolsPage())),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
                     leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.offline_bolt_rounded, color: Color(0xFFE0AD25))),
                     title: Text(section == 0 ? 'Old Testament' : 'New Testament'),
                     subtitle: Text(section == 0 ? '39 books • available offline' : '27 books • available offline'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFF173D70),
-                      child: Icon(Icons.calendar_month_rounded, color: Color(0xFFE0AD25)),
-                    ),
-                    title: const Text('Bible Reading Plans'),
-                    subtitle: const Text('Guided plans, personal plans and reading history'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.music_note_rounded, color: Color(0xFFE0AD25))),
-                    title: const Text('Hymn Library'),
-                    subtitle: const Text('Offline classic hymns, collections and saved favourites'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HymnLibraryPage())),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.library_books_rounded, color: Color(0xFFE0AD25))),
-                    title: const Text('Bible Study Library'),
-                    subtitle: const Text('Ministry studies, explanations and practical application'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BibleStudyLibraryPage())),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -122,6 +79,45 @@ class _BiblePageState extends State<BiblePage> {
             ),
           ),
       ]),
+    );
+  }
+}
+
+class BibleToolsPage extends StatelessWidget {
+  const BibleToolsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final repository = BibleRepository();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bible Tools')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        children: [
+          _tool(context, Icons.search_rounded, 'Search Bible', 'Find words and passages', () => showSearch(context: context, delegate: BibleSearchDelegate(repository))),
+          _tool(context, Icons.bookmarks_rounded, 'Saved Bible', 'Your bookmarked verses', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleSavedPage()))),
+          _tool(context, Icons.volunteer_activism_rounded, 'Prayer Journal', 'Keep track of your prayers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()))),
+          _tool(context, Icons.calendar_month_rounded, 'Bible Reading Plans', 'Guided plans, personal plans and reading history', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()))),
+          _tool(context, Icons.music_note_rounded, 'Hymn Library', 'Complete classic public-domain hymn texts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HymnLibraryPage()))),
+          _tool(context, Icons.library_books_rounded, 'Bible Study Library', 'Ministry studies and practical application', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleStudyLibraryPage()))),
+        ],
+      ),
+    );
+  }
+
+  Widget _tool(BuildContext context, IconData icon, String title, String subtitle, VoidCallback onTap) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: const Color(0xFF173D70),
+          child: Icon(icon, color: const Color(0xFFE0AD25)),
+        ),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
+      ),
     );
   }
 }
@@ -340,24 +336,6 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     _loadHighlights();
   }
 
-  Future<void> _loadHighlights() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString('bible_verse_highlights_v1');
-    if (!mounted || raw == null) return;
-    try {
-      final decoded = (jsonDecode(raw) as Map).map((key, value) => MapEntry(key.toString(), (value as num).toInt()));
-      setState(() => _highlights = decoded);
-    } catch (_) {}
-  }
-
-  Future<void> _setHighlight(BibleVerse verse, int colorValue) async {
-    final key = _key(verse.number);
-    if (colorValue == 0) { _highlights.remove(key); } else { _highlights[key] = colorValue; }
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('bible_verse_highlights_v1', jsonEncode(_highlights));
-    if (mounted) setState(() {});
-  }
-
   Future<void> _loadChapterProgress() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
@@ -485,9 +463,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             itemBuilder: (context, index) {
               final verse = verses[index];
               final bookmarked = _bookmarks.contains(_key(verse.number));
-              final highlight = _highlights[_key(verse.number)];
               return Card(
-                color: highlight == null ? null : Color(highlight).withValues(alpha: 0.20),
                 margin: const EdgeInsets.only(bottom: 10),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
@@ -520,20 +496,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                           if (value == 'bookmark') _toggleBookmark(verse);
                           if (value == 'note') _editNote(verse);
                           if (value == 'copy') _copyVerse(verse);
-                          if (value == 'crossReferences') {
-                            Navigator.of(context).push(MaterialPageRoute(
-                              builder: (_) => BibleCrossReferencesPage(
-                                repository: widget.repository,
-                                book: widget.book,
-                                chapter: widget.chapter,
-                                verse: verse.number,
-                              ),
-                            ));
-                          }
-                          if (value == 'yellow') _setHighlight(verse, 0xFFFFD54F);
-                          if (value == 'green') _setHighlight(verse, 0xFFA5D6A7);
-                          if (value == 'blue') _setHighlight(verse, 0xFF90CAF9);
-                          if (value == 'clearHighlight') _setHighlight(verse, 0);
+
                         },
                         itemBuilder: (_) => [
                           const PopupMenuItem(
@@ -550,18 +513,6 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                               contentPadding: EdgeInsets.zero,
                               leading: Icon(bookmarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded),
                               title: Text(bookmarked ? 'Remove bookmark' : 'Bookmark verse'),
-                            ),
-                          ),
-                          const PopupMenuItem(value: 'yellow', child: Text('Highlight yellow')),
-                          const PopupMenuItem(value: 'green', child: Text('Highlight green')),
-                          const PopupMenuItem(value: 'blue', child: Text('Highlight blue')),
-                          if (highlight != null) const PopupMenuItem(value: 'clearHighlight', child: Text('Remove highlight')),
-                          const PopupMenuItem(
-                            value: 'crossReferences',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.account_tree_rounded),
-                              title: Text('Explore cross-references'),
                             ),
                           ),
                           const PopupMenuItem(
