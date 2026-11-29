@@ -443,7 +443,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
               final verses = await widget.repository.verses(widget.book, widget.chapter);
               if (!mounted) return;
               Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => BibleAudioPage(book: widget.book, chapter: widget.chapter, verses: verses),
+                builder: (_) => BibleAudioPage(book: widget.book, chapter: widget.chapter, verses: verses, repository: widget.repository),
               ));
             },
             icon: const Icon(Icons.headphones_rounded),
