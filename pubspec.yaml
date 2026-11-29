@@ -38,6 +38,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/bible/books/
+    - assets/hymns/
     - assets/devotionals/spurgeon-morning/
     - assets/word_of_day/
     - assets/branding/ngn_team_logo.png
