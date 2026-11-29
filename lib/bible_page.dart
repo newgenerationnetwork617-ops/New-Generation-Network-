@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_repository.dart';
 import 'bible_saved_page.dart';
+import 'prayer_journal_page.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({super.key});
@@ -29,6 +30,11 @@ class _BiblePageState extends State<BiblePage> {
             tooltip: 'Saved Bible',
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleSavedPage())),
             icon: const Icon(Icons.bookmarks_rounded),
+          ),
+          IconButton(
+            tooltip: 'My Prayer Journal',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage())),
+            icon: const Icon(Icons.volunteer_activism_rounded),
           ),
           IconButton(
             tooltip: 'Search Bible',
