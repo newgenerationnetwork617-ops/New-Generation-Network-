@@ -11,6 +11,7 @@ import 'prayer_journal_page.dart';
 import 'bible_cross_references_page.dart';
 import 'bible_study_library_page.dart';
 import 'home_screen_widget_service.dart';
+import 'hymn_library_page.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({super.key});
@@ -93,6 +94,16 @@ class _BiblePageState extends State<BiblePage> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.music_note_rounded, color: Color(0xFFE0AD25))),
+                    title: const Text('Hymn Library'),
+                    subtitle: const Text('Offline classic hymns, collections and saved favourites'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const HymnLibraryPage())),
                   ),
                 ),
                 const SizedBox(height: 8),
