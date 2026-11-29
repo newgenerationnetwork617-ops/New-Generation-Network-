@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "license_note": "Historic hymn texts reproduced from Christ in Song (Revised and Enlarged), 1908. The source edition and hymn words are public domain; no modern musical arrangement or recording is included.",
+  "collections": [
+    {
+      "id": "classic",
+      "name": "Classic Gospel Hymns",
+      "description": "Historic hymns of grace, faith and worship."
+    },
+    {
+      "id": "prayer",
+      "name": "Prayer & Comfort",
+      "description": "Hymns centred on prayer, trust and God's care."
+    },
+    {
+      "id": "assurance",
+      "name": "Grace & Assurance",
+      "description": "Hymns celebrating salvation and assurance in Christ."
+    }
+  ],
+  "hymns": [
+    {
+      "id": "amazing-grace",
+      "title": "Amazing Grace",
+      "author": "John Newton",
+      "year": "1779",
+      "collection_ids": [
+        "classic",
+        "assurance"
+      ],
+      "source": "Christ in Song (Revised and Enlarged), 1908, no. 765",
+      "source_url": "https://www.praylock.com/hymnal/amazing-grace",
+      "public_domain_note": "Historic words by John Newton (1725–1807), printed in 1908.",
+      "stanzas": [
+        "Amazing grace! how sweet the sound\nThat saved a wretch like me!\nI once was lost, but now am found;\nWas blind, but now I see.",
+        "'Twas grace that taught my heart to fear,\nAnd grace my fears relieved;\nHow precious did that grace appear,\nThe hour I first believed!",
+        "Thro' many dangers, toils, and snares,\nI have already come;\n'Tis grace hath brought me safe thus far,\nAnd grace will lead me home."
+      ]
+    },
+    {
+      "id": "blessed-assurance",
+      "title": "Blessed Assurance",
+      "author": "Fanny Crosby",
+      "year": "1873",
+      "collection_ids": [
+        "classic",
+        "assurance"
+      ],
+      "source": "Christ in Song (Revised and Enlarged), 1908, no. 205",
+      "source_url": "https://www.praylock.com/hymnal/blessed-assurance",
+      "public_domain_note": "Historic words by Fanny Crosby (1820–1915), printed in 1908. Chorus is sung after each stanza.",
+      "stanzas": [
+        "Blessed assurance, Jesus is mine!\nO, what a foretaste of glory divine!\nHeir of salvation, purchase of God,\nBorn of his Spirit, wash'd in his blood.\n\nChorus:\nThis is my story, this is my song,\nPraising my Saviour all the day long;\nThis is my story, this is my song,\nPraising my Saviour all the day long.",
+        "Perfect submission, perfect delight,\nVisions of rapture now burst on my sight.\nAngels descending bring from above\nEchoes of mercy, whispers of love.\n\nChorus:\nThis is my story, this is my song,\nPraising my Saviour all the day long;\nThis is my story, this is my song,\nPraising my Saviour all the day long.",
+        "Perfect submission, all is at rest,\nI in my Saviour am happy and blest,\nWatching and waiting, looking above,\nFilled with his goodness, lost in his love.\n\nChorus:\nThis is my story, this is my song,\nPraising my Saviour all the day long;\nThis is my story, this is my song,\nPraising my Saviour all the day long."
+      ]
+    },
+    {
+      "id": "what-a-friend",
+      "title": "What a Friend We Have in Jesus",
+      "author": "Joseph M. Scriven",
+      "year": "1855",
+      "collection_ids": [
+        "classic",
+        "prayer"
+      ],
+      "source": "Christ in Song (Revised and Enlarged), 1908, no. 643",
+      "source_url": "https://www.praylock.com/hymnal/what-a-friend-we-have-in-jesus",
+      "public_domain_note": "Historic words by Joseph M. Scriven (1819–1886), printed in 1908.",
+      "stanzas": [
+        "What a friend we have in Jesus,\nAll our sins and griefs to bear!\nWhat a privilege to carry\nEv'rything to God in pray'r!\nO what peace we often forfeit,\nO what needless pain we bear,\nAll because we do not carry\nEv'rything to God in pray'r!",
+        "Have we trials and temptations?\nIs there trouble anywhere?\nWe should never be discouraged,\nTake it to the Lord in pray'r.\nCan we find a friend so faithful,\nWho will all our sorrows share?\nJesus knows our ev'ry weakness;\nTake it to the Lord in pray'r.",
+        "Are we weak and heavy laden,\nCumbered with a load of care?\nPrecious Saviour, still our refuge,\nTake it to the Lord in pray'r;\nDo thy friends despise, forsake thee?\nTake it to the Lord in pray'r;\nIn his arms he'll take and shield thee;\nThou wilt find a solace there."
+      ]
+    }
+  ]
+}
