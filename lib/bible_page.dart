@@ -300,13 +300,33 @@ class BibleChapterPage extends StatefulWidget {
 
 class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
+  bool _chapterCompleted = false;
 
+  String get _chapterKey => '${widget.book}|${widget.chapter}';
   String _key(int verse) => '${widget.book}|${widget.chapter}|$verse';
 
   @override
   void initState() {
     super.initState();
     _loadBookmarks();
+    _loadChapterProgress();
+  }
+
+  Future<void> _loadChapterProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _chapterCompleted = prefs.getString('bible_chapter_done_$_chapterKey') != null);
+  }
+
+  Future<void> _toggleChapterProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'bible_chapter_done_$_chapterKey';
+    if (_chapterCompleted) {
+      await prefs.remove(key);
+    } else {
+      await prefs.setString(key, DateTime.now().toIso8601String());
+    }
+    if (mounted) setState(() => _chapterCompleted = !_chapterCompleted);
   }
 
   Future<void> _loadBookmarks() async {
@@ -378,7 +398,16 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.book} ${widget.chapter}')),
+      appBar: AppBar(
+        title: Text('${widget.book} ${widget.chapter}'),
+        actions: [
+          IconButton(
+            tooltip: _chapterCompleted ? 'Mark chapter unread' : 'Mark chapter as read',
+            onPressed: _toggleChapterProgress,
+            icon: Icon(_chapterCompleted ? Icons.check_circle_rounded : Icons.check_circle_outline_rounded),
+          ),
+        ],
+      ),
       body: FutureBuilder<List<BibleVerse>>(
         future: widget.repository.verses(widget.book, widget.chapter),
         builder: (context, snapshot) {
