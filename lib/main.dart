@@ -14,6 +14,7 @@ import 'community_page.dart';
 
 import 'admin_dashboard.dart';
 import 'bible_page.dart';
+import 'prayer_journal_page.dart';
 import 'content_pages.dart';
 import 'content_repository.dart';
 import 'bible_trivia_page.dart';
@@ -282,6 +283,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       setState(() => index = 0);
     } else if (payload.startsWith('reflection:')) {
       setState(() => index = 2);
+    } else if (payload.startsWith('prayer:')) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()));
     }
   }
 
