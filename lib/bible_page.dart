@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_repository.dart';
+import 'bible_audio_page.dart';
 import 'bible_saved_page.dart';
 import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
@@ -422,6 +423,17 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
       appBar: AppBar(
         title: Text('${widget.book} ${widget.chapter}'),
         actions: [
+          IconButton(
+            tooltip: 'Listen to this chapter',
+            onPressed: () async {
+              final verses = await widget.repository.verses(widget.book, widget.chapter);
+              if (!mounted) return;
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => BibleAudioPage(book: widget.book, chapter: widget.chapter, verses: verses),
+              ));
+            },
+            icon: const Icon(Icons.headphones_rounded),
+          ),
           IconButton(
             tooltip: _chapterCompleted ? 'Mark chapter unread' : 'Mark chapter as read',
             onPressed: _toggleChapterProgress,
