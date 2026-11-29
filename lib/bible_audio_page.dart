@@ -34,6 +34,7 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
   bool _paused = false;
   bool _ready = false;
   String? _error;
+  int _playSession = 0;
 
   @override
   void initState() {
@@ -58,8 +59,7 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
       await _tts.setLanguage('en-US');
       await _tts.setSpeechRate(_rate);
       await _tts.setPitch(1.0);
-      await _tts.awaitSpeakCompletion(false);
-      _tts.setCompletionHandler(_onComplete);
+      await _tts.awaitSpeakCompletion(true);
       _tts.setErrorHandler((message) {
         if (!mounted) return;
         setState(() {
@@ -74,23 +74,31 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
     }
   }
 
-  String _utterance() => _verses.skip(_index).map((v) => v.text).join(' ');
-
   Future<void> _speak() async {
     if (!_ready || _verses.isEmpty) return;
+    if (_index >= _verses.length - 1 && !_paused) _index = 0;
     await _tts.stop();
     await _tts.setSpeechRate(_rate);
+    final session = ++_playSession;
     if (!mounted) return;
     setState(() { _playing = true; _paused = false; _error = null; });
-    await _tts.speak(_utterance());
-  }
-
-  void _onComplete() {
-    if (!mounted) return;
-    setState(() { _playing = false; _paused = false; _index = _verses.isEmpty ? 0 : _verses.length - 1; });
+    for (var i = _index; i < _verses.length; i++) {
+      if (!mounted || session != _playSession) return;
+      setState(() => _index = i);
+      try {
+        await _tts.speak('${_verses[i].number}. ${_verses[i].text}');
+      } catch (e) {
+        if (mounted) setState(() { _playing = false; _error = 'Speech playback stopped: $e'; });
+        return;
+      }
+    }
+    if (mounted && session == _playSession) {
+      setState(() { _playing = false; _paused = false; _index = _verses.length - 1; });
+    }
   }
 
   Future<void> _pause() async {
+    _playSession++;
     try {
       await _tts.pause();
       if (mounted) setState(() { _paused = true; _playing = false; });
@@ -101,6 +109,9 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
   }
 
   Future<void> _stop() async {
+    _playSession++;
+    _playSession++;
+    _playSession++;
     await _tts.stop();
     if (mounted) setState(() { _playing = false; _paused = false; _index = 0; });
   }
@@ -128,7 +139,6 @@ class _BibleAudioPageState extends State<BibleAudioPage> {
   @override
   void dispose() {
     _tts.stop();
-    _tts.setCompletionHandler(() {});
     super.dispose();
   }
 
