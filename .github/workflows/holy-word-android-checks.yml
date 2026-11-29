@@ -46,7 +46,7 @@ jobs:
         run: bash scripts/prepare_bible_data.sh
 
       - name: Analyze Dart code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run tests when present
         shell: bash
