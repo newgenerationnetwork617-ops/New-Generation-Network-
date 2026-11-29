@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'bible_repository.dart';
 import 'bible_saved_page.dart';
+import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
 
 class BiblePage extends StatefulWidget {
@@ -72,6 +73,21 @@ class _BiblePageState extends State<BiblePage> {
                     leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.offline_bolt_rounded, color: Color(0xFFE0AD25))),
                     title: Text(section == 0 ? 'Old Testament' : 'New Testament'),
                     subtitle: Text(section == 0 ? '39 books • available offline' : '27 books • available offline'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFF173D70),
+                      child: Icon(Icons.calendar_month_rounded, color: Color(0xFFE0AD25)),
+                    ),
+                    title: const Text('Bible Reading Plans'),
+                    subtitle: const Text('Guided plans, personal plans and reading history'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
