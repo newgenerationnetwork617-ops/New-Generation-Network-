@@ -100,7 +100,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Holy World [NGN]',
+      title: 'Holy Word NGN',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       theme: ThemeData(
@@ -431,7 +431,7 @@ class HomeContent extends StatelessWidget {
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: dark ? const [Color(0xFF174A91), Color(0xFF10356D), Color(0xFF0A234B)] : const [Color(0xFFFFD76A), Color(0xFFE0AD25), Color(0xFFC18B12)],
+                      colors: const [Color(0xFF174A91), Color(0xFF10356D), Color(0xFF0A234B)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
@@ -443,27 +443,27 @@ class HomeContent extends StatelessWidget {
                     Row(children: [
                       Container(
                         width: 38, height: 38,
-                        decoration: BoxDecoration(color: dark ? NewGenerationNetworkApp.accentGold.withValues(alpha: .16) : Colors.black.withValues(alpha: .08), borderRadius: BorderRadius.circular(11)),
+                        decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .18), borderRadius: BorderRadius.circular(11)),
                         child: Icon(Icons.auto_stories_rounded, color: dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue, size: 21),
                       ),
                       const SizedBox(width: 11),
-                      Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: dark ? NewGenerationNetworkApp.accentGold : const Color(0xFF171717), fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+                      Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: NewGenerationNetworkApp.accentGold, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
                     ]),
                     const SizedBox(height: 18),
                     if (snapshot.connectionState == ConnectionState.waiting)
                       const LinearProgressIndicator()
                     else if (verse == null)
-                      Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF171717), height: 1.55))
+                      Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: Colors.white70, height: 1.55))
                     else ...[
-                      Text(verse['word']?.toString() ?? '', style: TextStyle(color: dark ? Colors.white : const Color(0xFF171717), fontSize: 25, fontWeight: FontWeight.w900)), 
+                      Text(verse['word']?.toString() ?? '', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)), 
                       const SizedBox(height: 7),
-                      Text(verse['meaning']?.toString() ?? '', style: TextStyle(color: dark ? const Color(0xFFDCE6F7) : const Color(0xFF171717), fontSize: 14, height: 1.45)), 
+                      Text(verse['meaning']?.toString() ?? '', style: TextStyle(color: const Color(0xFFDCE6F7), fontSize: 14, height: 1.45)), 
                       const SizedBox(height: 16),
                       Text('“${verse['verse_text']?.toString() ?? ''}”', style: TextStyle(color: dark ? Colors.white : const Color(0xFF171717), fontSize: 17, height: 1.5, fontWeight: FontWeight.w500)), 
                       const SizedBox(height: 10),
-                      Text(verse['reference']?.toString() ?? '', style: TextStyle(color: dark ? NewGenerationNetworkApp.accentGold : const Color(0xFF171717), fontSize: 14, fontWeight: FontWeight.w900)), 
+                      Text(verse['reference']?.toString() ?? '', style: TextStyle(color: NewGenerationNetworkApp.accentGold, fontSize: 14, fontWeight: FontWeight.w900)), 
                       const SizedBox(height: 5),
-                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: TextStyle(color: dark ? const Color(0xFFB9C8DE) : const Color(0xFF333333), fontSize: 10, fontWeight: FontWeight.w600)), 
+                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: TextStyle(color: const Color(0xFFB9C8DE), fontSize: 10, fontWeight: FontWeight.w600)), 
                     ],
                     const SizedBox(height: 16),
                     Container(width: 42, height: 3, decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold, borderRadius: BorderRadius.circular(99))),
