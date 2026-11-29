@@ -13,10 +13,16 @@ on:
       - 'assets/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
       - '.github/workflows/holy-word-android-checks.yml'
 
 permissions:
   contents: read
+
+concurrency:
+  group: holy-word-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify-android:
