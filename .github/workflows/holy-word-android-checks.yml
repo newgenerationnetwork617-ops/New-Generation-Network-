@@ -52,6 +52,9 @@ jobs:
             cp google-services.json android/app/google-services.json
           fi
 
+      - name: Configure Firebase Gradle integration
+        run: python3 scripts/configure_firebase_android.py
+
       - name: Generate Android home-screen widgets
         run: |
           python3 scripts/configure_home_widgets.py
