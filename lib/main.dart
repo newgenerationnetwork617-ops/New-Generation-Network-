@@ -100,7 +100,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Holy Word NGN',
+      title: 'Holy World [NGN]',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
       theme: ThemeData(
