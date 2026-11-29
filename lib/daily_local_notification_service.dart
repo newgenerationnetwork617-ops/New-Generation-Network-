@@ -184,6 +184,7 @@ class DailyLocalNotificationService {
     if (!await dailyVerseEnabled() &&
         !await devotionalEnabled() &&
         !await eveningReflectionEnabled() &&
+        !await prayerReminderEnabled() &&
         !await specialGreetingsEnabled()) {
       return;
     }
