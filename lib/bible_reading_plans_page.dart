@@ -46,7 +46,19 @@ class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
   }
 
   List<String> _expandVerseRange(String reference) {
-    final match = RegExp(r'^(.+?)\\s+(\\d+):(\\d+)-(\\d+)
+    final match = RegExp(r'^(.+?)\s+(\d+):(\d+)-(\d+)$').firstMatch(reference);
+    if (match == null) return [reference];
+    final book = match.group(1)!;
+    final chapter = int.parse(match.group(2)!);
+    final first = int.parse(match.group(3)!);
+    final last = int.parse(match.group(4)!);
+    if (last < first || last - first > 99) return [reference];
+    return List.generate(
+      last - first + 1,
+      (index) => book + ' ' + chapter.toString() + ':' + (first + index).toString(),
+    );
+  }
+
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
