@@ -51,6 +51,9 @@ jobs:
             flutter create --platforms=android --org com.example --project-name new_generation_network .
           fi
 
+      - name: Apply Holy World NGN launcher branding
+        run: python3 scripts/configure_android_branding.py
+
       - name: Configure existing Firebase Android app
         run: |
           if [[ -f google-services.json ]]; then
@@ -71,6 +74,9 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate Android launcher icons
+        run: dart run flutter_launcher_icons
 
       - name: Prepare bundled offline WEB Bible data
         run: bash scripts/prepare_bible_data.sh
