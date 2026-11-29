@@ -13,7 +13,7 @@ class _BibleStudyLibraryPageState extends State<BibleStudyLibraryPage> {
     final rows = await Supabase.instance.client
         .from('bible_studies')
         .select('id,title,summary,scripture_reference,historical_context,verse_explanation,cross_references,practical_application,reflection_questions,author_name,publish_at')
-        .eq('status', 'published')
+        .inFilter('status', ['published', 'scheduled'])
         .lte('publish_at', DateTime.now().toUtc().toIso8601String())
         .order('publish_at', ascending: false);
     return List<Map<String, dynamic>>.from(rows);
