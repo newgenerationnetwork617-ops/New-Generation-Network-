@@ -8,6 +8,8 @@ import 'bible_audio_page.dart';
 import 'bible_saved_page.dart';
 import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
+import 'bible_cross_references_page.dart';
+import 'bible_study_library_page.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({super.key});
@@ -90,6 +92,16 @@ class _BiblePageState extends State<BiblePage> {
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()),
                     ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.library_books_rounded, color: Color(0xFFE0AD25))),
+                    title: const Text('Bible Study Library'),
+                    subtitle: const Text('Ministry studies, explanations and practical application'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BibleStudyLibraryPage())),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -495,6 +507,16 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                           if (value == 'bookmark') _toggleBookmark(verse);
                           if (value == 'note') _editNote(verse);
                           if (value == 'copy') _copyVerse(verse);
+                          if (value == 'crossReferences') {
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => BibleCrossReferencesPage(
+                                repository: widget.repository,
+                                book: widget.book,
+                                chapter: widget.chapter,
+                                verse: verse.number,
+                              ),
+                            ));
+                          }
                           if (value == 'yellow') _setHighlight(verse, 0xFFFFD54F);
                           if (value == 'green') _setHighlight(verse, 0xFFA5D6A7);
                           if (value == 'blue') _setHighlight(verse, 0xFF90CAF9);
@@ -521,6 +543,14 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                           const PopupMenuItem(value: 'green', child: Text('Highlight green')),
                           const PopupMenuItem(value: 'blue', child: Text('Highlight blue')),
                           if (highlight != null) const PopupMenuItem(value: 'clearHighlight', child: Text('Remove highlight')),
+                          const PopupMenuItem(
+                            value: 'crossReferences',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(Icons.account_tree_rounded),
+                              title: Text('Explore cross-references'),
+                            ),
+                          ),
                           const PopupMenuItem(
                             value: 'note',
                             child: ListTile(
