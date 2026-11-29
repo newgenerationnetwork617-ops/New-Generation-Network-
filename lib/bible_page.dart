@@ -323,7 +323,6 @@ class BibleChapterPage extends StatefulWidget {
 class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
   bool _chapterCompleted = false;
-  Map<String, int> _highlights = {};
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
   String _key(int verse) => '${widget.book}|${widget.chapter}|$verse';
@@ -333,7 +332,6 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     super.initState();
     _loadBookmarks();
     _loadChapterProgress();
-    _loadHighlights();
   }
 
   Future<void> _loadChapterProgress() async {
