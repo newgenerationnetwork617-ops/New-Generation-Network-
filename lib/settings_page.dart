@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'daily_local_notification_service.dart';
 import 'community_archive_manager_page.dart';
+import 'home_screen_widget_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.currentMode, required this.onThemeChanged});
@@ -76,6 +77,7 @@ class _SettingsPageState extends State<SettingsPage> {
       enabled: enabled,
       time: selectedTime,
     );
+    await HomeScreenWidgetService.refreshProgressAndPrayerWidgets();
   }
 
   Future<void> _setSpecialGreetings(bool enabled) async {
