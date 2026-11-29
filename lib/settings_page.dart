@@ -15,6 +15,8 @@ class _SettingsPageState extends State<SettingsPage> {
   bool dailyVerseEnabled = true;
   bool devotionalEnabled = true;
   bool eveningReflectionEnabled = true;
+  bool prayerReminderEnabled = false;
+  TimeOfDay prayerReminderTime = const TimeOfDay(hour: 20, minute: 30);
   bool specialGreetingsEnabled = true;
   bool notificationSettingsLoaded = false;
 
@@ -29,12 +31,16 @@ class _SettingsPageState extends State<SettingsPage> {
     final verse = await service.dailyVerseEnabled();
     final devotional = await service.devotionalEnabled();
     final evening = await service.eveningReflectionEnabled();
+    final prayer = await service.prayerReminderEnabled();
+    final prayerTime = await service.prayerReminderTime();
     final greetings = await service.specialGreetingsEnabled();
     if (!mounted) return;
     setState(() {
       dailyVerseEnabled = verse;
       devotionalEnabled = devotional;
       eveningReflectionEnabled = evening;
+      prayerReminderEnabled = prayer;
+      prayerReminderTime = prayerTime;
       specialGreetingsEnabled = greetings;
       notificationSettingsLoaded = true;
     });
@@ -53,6 +59,23 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _setEveningReflection(bool enabled) async {
     setState(() => eveningReflectionEnabled = enabled);
     await DailyLocalNotificationService.instance.setEveningReflectionEnabled(enabled);
+  }
+
+  Future<void> _setPrayerReminder(bool enabled) async {
+    var selectedTime = prayerReminderTime;
+    if (enabled) {
+      final picked = await showTimePicker(context: context, initialTime: prayerReminderTime);
+      if (picked == null) return;
+      selectedTime = picked;
+    }
+    setState(() {
+      prayerReminderEnabled = enabled;
+      prayerReminderTime = selectedTime;
+    });
+    await DailyLocalNotificationService.instance.setPrayerReminder(
+      enabled: enabled,
+      time: selectedTime,
+    );
   }
 
   Future<void> _setSpecialGreetings(bool enabled) async {
@@ -116,6 +139,13 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: const Text('Daily reminder at 6:00 PM'),
               value: eveningReflectionEnabled,
               onChanged: notificationSettingsLoaded ? _setEveningReflection : null,
+            ),
+            SwitchListTile(
+              secondary: const Icon(Icons.volunteer_activism_rounded),
+              title: const Text('Daily prayer reminder'),
+              subtitle: Text('Private prayer prompt at ${prayerReminderTime.format(context)}'),
+              value: prayerReminderEnabled,
+              onChanged: notificationSettingsLoaded ? _setPrayerReminder : null,
             ),
             SwitchListTile(
               secondary: const Icon(Icons.celebration_rounded),
