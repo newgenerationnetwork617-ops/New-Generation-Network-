@@ -12,8 +12,8 @@ if not icon.is_file():
     raise SystemExit(f"Approved launcher icon asset not found: {icon}")
 
 source = manifest.read_text(encoding="utf-8")
-pattern = r'(<application\\b[^>]*\\bandroid:label=")[^"]*(")'
-updated, count = re.subn(pattern, r'\\1Holy World [NGN]\\2', source, count=1)
+pattern = r'(<application\b[^>]*\bandroid:label=")[^"]*(")'
+updated, count = re.subn(pattern, r'\1Holy World [NGN]\2', source, count=1)
 if count != 1:
     raise SystemExit("Could not find android:label on the application element.")
 manifest.write_text(updated, encoding="utf-8")
