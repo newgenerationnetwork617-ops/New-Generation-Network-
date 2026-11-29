@@ -61,6 +61,9 @@ jobs:
       - name: Configure Firebase Gradle integration
         run: python3 scripts/configure_firebase_android.py
 
+      - name: Configure Android notification build requirements
+        run: python3 scripts/configure_android_build.py
+
       - name: Generate Android home-screen widgets
         run: |
           python3 scripts/configure_home_widgets.py
