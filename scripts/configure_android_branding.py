@@ -12,7 +12,7 @@ if not icon.is_file() or icon.stat().st_size == 0:
     raise SystemExit(f"Approved launcher icon asset not found or empty: {icon}")
 
 source = manifest.read_text(encoding="utf-8")
-match = re.search(r"<application\\b[^>]*>", source, flags=re.DOTALL)
+match = re.search(r"<application\b[^>]*>", source, flags=re.DOTALL)
 if match is None:
     raise SystemExit("Could not find the Android application element.")
 
