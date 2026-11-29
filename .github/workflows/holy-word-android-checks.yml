@@ -45,6 +45,11 @@ jobs:
             flutter create --platforms=android --org com.example --project-name new_generation_network .
           fi
 
+      - name: Generate Android home-screen widgets
+        run: |
+          python3 scripts/configure_home_widgets.py
+          python3 scripts/configure_growth_widgets.py
+
       - name: Install dependencies
         run: flutter pub get
 
