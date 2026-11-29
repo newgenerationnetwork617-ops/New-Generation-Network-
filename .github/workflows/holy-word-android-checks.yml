@@ -51,7 +51,7 @@ jobs:
             flutter create --platforms=android --org com.example --project-name new_generation_network .
           fi
 
-      - name: Apply Holy World NGN launcher branding
+      - name: Apply Holy Word NGN launcher branding
         run: python3 scripts/configure_android_branding.py
 
       - name: Configure existing Firebase Android app
