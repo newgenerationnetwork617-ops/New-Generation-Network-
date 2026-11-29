@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the approved Holy Word NGN Android launcher label and icon reference."""
+"""Apply the approved Holy World [NGN] Android launcher label and icon reference."""
 from pathlib import Path
 import re
 
@@ -17,9 +17,9 @@ if match is None:
     raise SystemExit("Could not find the Android application element.")
 
 tag = match.group(0)
-tag, label_count = re.subn(r'android:label="[^"]*"', 'android:label="Holy Word NGN"', tag, count=1)
+tag, label_count = re.subn(r'android:label="[^"]*"', 'android:label="Holy World [NGN]"', tag, count=1)
 if label_count == 0:
-    tag = tag[:-1] + ' android:label="Holy Word NGN">'
+    tag = tag[:-1] + ' android:label="Holy World [NGN]">'
 
 tag, icon_count = re.subn(r'android:icon="[^"]*"', 'android:icon="@mipmap/ic_launcher"', tag, count=1)
 if icon_count == 0:
