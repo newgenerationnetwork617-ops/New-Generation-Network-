@@ -111,6 +111,11 @@ class BibleRepository {
     final parsed = BibleBook.fromJson(
       jsonDecode(raw) as Map<String, dynamic>,
     );
+    if (parsed.name != book || parsed.chapters.isEmpty ||
+        parsed.chapters.any((chapter) => chapter.verses.isEmpty ||
+            chapter.verses.any((verse) => verse.text.trim().isEmpty))) {
+      throw FormatException('The bundled WEB Bible data for $book is incomplete or invalid.');
+    }
 
     await db.transaction((txn) async {
       final batch = txn.batch();
