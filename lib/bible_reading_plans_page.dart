@@ -14,6 +14,7 @@ class BibleReadingPlansPage extends StatefulWidget {
 
 class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
   static const _storageKey = 'ngn_bible_reading_plans_v1';
+  static const _deletedGuidedPlansKey = 'ngn_bible_deleted_guided_plans_v1';
   bool _loading = true;
   List<Map<String, dynamic>> _plans = [];
 
@@ -58,8 +59,11 @@ class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
             .map((item) => Map<String, dynamic>.from(item as Map))
             .toList();
         var changed = false;
+        final deletedGuidedPlans =
+            (prefs.getStringList(_deletedGuidedPlansKey) ?? const <String>[]).toSet();
         for (final guided in _guidedPlans().reversed) {
-          if (!plans.any((p) => p['id'] == guided['id'])) {
+          if (!deletedGuidedPlans.contains(guided['id']) &&
+              !plans.any((p) => p['id'] == guided['id'])) {
             plans.insert(0, guided);
             changed = true;
           }
@@ -195,6 +199,14 @@ class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
       ),
     );
     if (confirmed != true) return;
+    final deletedPlan = _plans[index];
+    if (deletedPlan['guided'] == true) {
+      final prefs = await SharedPreferences.getInstance();
+      final deletedIds =
+          (prefs.getStringList(_deletedGuidedPlansKey) ?? <String>[]).toSet();
+      deletedIds.add(deletedPlan['id'].toString());
+      await prefs.setStringList(_deletedGuidedPlansKey, deletedIds.toList());
+    }
     _plans.removeAt(index);
     setState(() {});
     await _save();
