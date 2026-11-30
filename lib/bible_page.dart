@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -347,6 +348,8 @@ class BibleChapterPage extends StatefulWidget {
 
 class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
+  final Map<String, int> _highlights = <String, int>{};
+  final List<TapGestureRecognizer> _verseTapRecognizers = <TapGestureRecognizer>[];
   bool _chapterCompleted = false;
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
@@ -382,6 +385,14 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     if (!mounted) return;
     setState(() {
       _bookmarks = (prefs.getStringList('bible_bookmarks') ?? const <String>[]).toSet();
+      _highlights.clear();
+      for (final entry in prefs.getStringList('bible_verse_highlights') ?? const <String>[]) {
+        final splitAt = entry.lastIndexOf('|');
+        if (splitAt > 0) {
+          final color = int.tryParse(entry.substring(splitAt + 1));
+          if (color != null) _highlights[entry.substring(0, splitAt)] = color;
+        }
+      }
     });
   }
 
@@ -443,8 +454,119 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     }
   }
 
+  Future<void> _setHighlight(BibleVerse verse, int? color) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = _key(verse.number);
+    setState(() {
+      if (color == null) {
+        _highlights.remove(key);
+      } else {
+        _highlights[key] = color;
+      }
+    });
+    await prefs.setStringList(
+      'bible_verse_highlights',
+      _highlights.entries.map((entry) => '${entry.key}|${entry.value}').toList(),
+    );
+  }
+
+  Future<void> _showVerseActions(BibleVerse verse) async {
+    final key = _key(verse.number);
+    final bookmarked = _bookmarks.contains(key);
+    final existingHighlight = _highlights[key];
+    final selectedColor = await showModalBottomSheet<int?>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${widget.book} ${widget.chapter}:${verse.number}',
+                    style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: const Text('Copy verse'),
+                onTap: () => Navigator.pop(sheetContext, -1),
+              ),
+              ListTile(
+                leading: Icon(bookmarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded),
+                title: Text(bookmarked ? 'Remove bookmark' : 'Bookmark verse'),
+                onTap: () => Navigator.pop(sheetContext, -2),
+              ),
+              ListTile(
+                leading: const Icon(Icons.edit_note_rounded),
+                title: const Text('Write a note'),
+                onTap: () => Navigator.pop(sheetContext, -3),
+              ),
+              const Divider(height: 8),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                child: Align(alignment: Alignment.centerLeft, child: Text('Highlight verse', style: Theme.of(sheetContext).textTheme.labelLarge)),
+              ),
+              Wrap(
+                alignment: WrapAlignment.spaceEvenly,
+                spacing: 18,
+                children: [
+                  for (final color in const [0xFFFFE082, 0xFFA5D6A7, 0xFF90CAF9, 0xFFE1BEE7])
+                    IconButton(
+                      tooltip: 'Apply highlight',
+                      onPressed: () => Navigator.pop(sheetContext, color),
+                      icon: CircleAvatar(
+                        radius: 15,
+                        backgroundColor: Color(color),
+                        child: existingHighlight == color ? const Icon(Icons.check, color: Colors.black, size: 17) : null,
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Remove highlight',
+                    onPressed: existingHighlight == null ? null : () => Navigator.pop(sheetContext, -4),
+                    icon: const Icon(Icons.format_color_reset_rounded),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted || selectedColor == null) return;
+    if (selectedColor == -1) {
+      await _copyVerse(verse);
+    } else if (selectedColor == -2) {
+      await _toggleBookmark(verse);
+    } else if (selectedColor == -3) {
+      await _editNote(verse);
+    } else if (selectedColor == -4) {
+      await _setHighlight(verse, null);
+    } else {
+      await _setHighlight(verse, selectedColor);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final recognizer in _verseTapRecognizers) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    for (final recognizer in _verseTapRecognizers) {
+      recognizer.dispose();
+    }
+    _verseTapRecognizers.clear();
     return Scaffold(
       appBar: AppBar(
         title: Text('${widget.book} ${widget.chapter}'),
@@ -474,90 +596,66 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
-            return Center(
-              child: Text('Bible data is not ready: ${snapshot.error}'),
+            return Center(child: Text('Bible data is not ready: ${snapshot.error}'));
+          }
+          final verses = snapshot.data ?? const <BibleVerse>[];
+          final baseStyle = DefaultTextStyle.of(context).style.copyWith(
+            fontSize: 18,
+            height: 1.85,
+          );
+          final spans = <InlineSpan>[];
+          for (final verse in verses) {
+            final key = _key(verse.number);
+            final highlight = _highlights[key];
+            final recognizer = TapGestureRecognizer()..onTap = () => _showVerseActions(verse);
+            _verseTapRecognizers.add(recognizer);
+            spans.add(
+              TextSpan(
+                text: '${verse.number} ',
+                style: TextStyle(
+                  color: const Color(0xFFE0AD25),
+                  fontWeight: FontWeight.w900,
+                  backgroundColor: highlight == null ? null : Color(highlight).withValues(alpha: .42),
+                ),
+                recognizer: recognizer,
+              ),
+            );
+            spans.add(
+              TextSpan(
+                text: '${verse.text} ',
+                style: TextStyle(
+                  color: baseStyle.color,
+                  backgroundColor: highlight == null ? null : Color(highlight).withValues(alpha: .42),
+                ),
+                recognizer: recognizer,
+              ),
             );
           }
-
-          final verses = snapshot.data ?? const [];
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
-            itemCount: verses.length,
-            itemBuilder: (context, index) {
-              final verse = verses[index];
-              final bookmarked = _bookmarks.contains(_key(verse.number));
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+            children: [
+              Card(
+                margin: EdgeInsets.zero,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: RichText(
-                          text: TextSpan(
-                            style: DefaultTextStyle.of(context).style.copyWith(
-                                  fontSize: 17,
-                                  height: 1.6,
-                                ),
-                            children: [
-                              TextSpan(
-                                text: '${verse.number} ',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFE0AD25),
-                                ),
-                              ),
-                              TextSpan(text: verse.text),
-                            ],
-                          ),
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Verse options',
-                        onSelected: (value) {
-                          if (value == 'bookmark') _toggleBookmark(verse);
-                          if (value == 'note') _editNote(verse);
-                          if (value == 'copy') _copyVerse(verse);
-
-                        },
-                        itemBuilder: (_) => [
-                          const PopupMenuItem(
-                            value: 'copy',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.copy_rounded),
-                              title: Text('Copy verse'),
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: 'bookmark',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(bookmarked ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded),
-                              title: Text(bookmarked ? 'Remove bookmark' : 'Bookmark verse'),
-                            ),
-                          ),
-                          const PopupMenuItem(
-                            value: 'note',
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.edit_note_rounded),
-                              title: Text('Write a note'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                  child: RichText(
+                    text: TextSpan(style: baseStyle, children: spans),
                   ),
                 ),
-              );
-            },
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Tap a verse number or its text to copy, bookmark, add a note or highlight it.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
+            ],
           );
         },
       ),
     );
   }
+}
 }
 
 class BibleSearchDelegate extends SearchDelegate<String?> {
