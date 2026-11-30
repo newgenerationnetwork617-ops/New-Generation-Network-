@@ -408,7 +408,7 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
             .eq('story_id', _storyId).eq('user_id', user.id);
         if (mounted) setState(() {
           _liked = false;
-          _likeCount = (_likeCount - 1).clamp(0, 1 << 30);
+          if (_likeCount > 0) _likeCount -= 1;
         });
       } else {
         await _supabase.from('community_story_likes').insert({
