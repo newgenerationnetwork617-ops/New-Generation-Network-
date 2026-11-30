@@ -265,7 +265,7 @@ class _CommunityJoinPageState extends State<CommunityJoinPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (joined) return const CommunityStatusPage();
+    if (joined) return const CommunityChatPage();
 
     final title = isPasswordRecovery
         ? 'Create a new password'
@@ -552,6 +552,13 @@ class _CommunityChatPageState extends State<CommunityChatPage>{
   @override void dispose(){_viewsSubscription?.cancel();timer?.cancel();message.dispose();recorder.dispose();player.dispose();chatScroll.dispose();super.dispose();}
   @override Widget build(BuildContext context){final me=supabase.auth.currentUser?.id;return Scaffold(appBar:AppBar(title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('N.G.N. Community'),if(myName!=null)Text(myName!,style:const TextStyle(fontSize:11,fontWeight:FontWeight.normal))]),actions:[if(myAvatarUrl!=null&&myAvatarUrl!.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:CircleAvatar(radius:15,backgroundImage:NetworkImage(myAvatarUrl!))),IconButton(onPressed:()=>_editMyName(),tooltip:'Change my Community name',icon:const Icon(Icons.badge_outlined)),IconButton(onPressed:_signOutFromCommunity,tooltip:'Sign out of Community',icon:const Icon(Icons.logout_rounded))]),body:Column(children:[
     Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:9),color:const Color(0xFFE0AD25).withValues(alpha:.12),child:Text(communityMode=='locked'?'Community chat is currently closed. You can read previous messages and check back for the next N.G.N. session.':communityMode=='meeting'?'N.G.N. Community meeting is now open • Fellowship with kindness':'Fellowship with kindness • Messages are automatically removed after 30 days',textAlign:TextAlign.center,style:const TextStyle(fontSize:12))),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text('STORIES', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+      ),
+    ),
     const CommunityStoriesWidget(),
     Expanded(child:Container(
        color: const Color(0xFF07152B),
