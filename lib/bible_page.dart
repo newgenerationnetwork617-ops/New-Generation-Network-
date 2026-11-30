@@ -8,9 +8,7 @@ import 'bible_audio_page.dart';
 import 'bible_saved_page.dart';
 import 'bible_reading_plans_page.dart';
 import 'prayer_journal_page.dart';
-import 'bible_study_library_page.dart';
 import 'home_screen_widget_service.dart';
-import 'hymn_library_page.dart';
 
 class BiblePage extends StatefulWidget {
   const BiblePage({super.key});
@@ -123,8 +121,6 @@ class BibleToolsPage extends StatelessWidget {
           _tool(context, Icons.bookmarks_rounded, 'Saved Bible', 'Your bookmarked verses', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleSavedPage()))),
           _tool(context, Icons.volunteer_activism_rounded, 'Prayer Journal', 'Keep track of your prayers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()))),
           _tool(context, Icons.calendar_month_rounded, 'Bible Reading Plans', 'Guided plans, personal plans and reading history', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()))),
-          _tool(context, Icons.music_note_rounded, 'Hymn Library', 'Complete classic public-domain hymn texts', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const HymnLibraryPage()))),
-          _tool(context, Icons.library_books_rounded, 'Bible Study Library', 'Ministry studies and practical application', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleStudyLibraryPage()))),
         ],
       ),
     );
