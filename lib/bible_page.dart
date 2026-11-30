@@ -478,7 +478,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     final selected = _selectedVerses;
     final text = selected.map((verse) =>
       '${widget.book} ${widget.chapter}:${verse.number} — ${verse.text}'
-    ).join('\\n');
+    ).join('\n');
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
