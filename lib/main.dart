@@ -102,6 +102,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
     return MaterialApp(
       title: 'Holy World [NGN]',
       debugShowCheckedModeBanner: false,
+      restorationScopeId: 'ngn_app',
       themeMode: themeMode,
       theme: ThemeData(
         useMaterial3: true,
@@ -224,13 +225,42 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  static const _selectedTabPreferenceKey = 'ngn_last_selected_tab';
   int index = 0;
   Timer? _dayRefreshTimer;
+
+  Future<void> _restoreSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || PushNotificationService.instance.openedRoute.value != null) return;
+      final savedIndex = prefs.getInt(_selectedTabPreferenceKey) ?? 0;
+      if (savedIndex >= 0 && savedIndex < 6 && savedIndex != index) {
+        setState(() => index = savedIndex);
+      }
+    } catch (error) {
+      debugPrint('NGN could not restore the last selected tab: $error');
+    }
+  }
+
+  void _persistSelectedTab() {
+    unawaited(SharedPreferences.getInstance().then(
+      (prefs) => prefs.setInt(_selectedTabPreferenceKey, index),
+    ).catchError((Object error) {
+      debugPrint('NGN could not save the last selected tab: $error');
+    }));
+  }
+
+  void _selectTab(int value) {
+    if (value < 0 || value >= 6) return;
+    setState(() => index = value);
+    _persistSelectedTab();
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_restoreSelectedTab());
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
     PushNotificationService.instance.openedRoute.addListener(_handlePushNotificationTap);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handlePushNotificationTap());
@@ -253,7 +283,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       'teachings' => 3,
       _ => 0,
     };
-    setState(() => index = destination);
+    _selectTab(destination);
   }
 
   Future<void> _initializeDailyNotificationsSafely() async {
@@ -301,6 +331,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _persistSelectedTab();
+    }
     if (state == AppLifecycleState.resumed) {
       InAppNotificationService.instance.refreshCounts();
       DailyLocalNotificationService.instance.scheduleUpcoming();
@@ -358,7 +393,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: index,
-        onDestinationSelected: (value) => setState(() => index = value),
+        onDestinationSelected: _selectTab,
         destinations: [
           const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'Bible'),
