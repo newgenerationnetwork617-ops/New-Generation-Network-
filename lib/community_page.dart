@@ -408,6 +408,49 @@ class _CommunityJoinPageState extends State<CommunityJoinPage> {
   }
 }
 
+
+class CommunityStatusPage extends StatelessWidget {
+  const CommunityStatusPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Community Status')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+        children: [
+          Text('Stay connected',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Share a moment with the N.G.N. family. Photos and videos disappear after 24 hours.',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text('Recent statuses',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
+                  const CommunityStoriesWidget(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Tap a member’s status to view it. You can react with a heart.',
+              style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+}
+
 class CommunityChatPage extends StatefulWidget{const CommunityChatPage({super.key});@override State<CommunityChatPage> createState()=>_CommunityChatPageState();}
 class _CommunityChatPageState extends State<CommunityChatPage>{
   final CommunityArchiveService _archive=CommunityArchiveService.instance;
@@ -509,6 +552,13 @@ class _CommunityChatPageState extends State<CommunityChatPage>{
   @override void dispose(){_viewsSubscription?.cancel();timer?.cancel();message.dispose();recorder.dispose();player.dispose();chatScroll.dispose();super.dispose();}
   @override Widget build(BuildContext context){final me=supabase.auth.currentUser?.id;return Scaffold(appBar:AppBar(title:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('N.G.N. Community'),if(myName!=null)Text(myName!,style:const TextStyle(fontSize:11,fontWeight:FontWeight.normal))]),actions:[if(myAvatarUrl!=null&&myAvatarUrl!.isNotEmpty)Padding(padding:const EdgeInsets.symmetric(horizontal:6),child:CircleAvatar(radius:15,backgroundImage:NetworkImage(myAvatarUrl!))),IconButton(onPressed:()=>_editMyName(),tooltip:'Change my Community name',icon:const Icon(Icons.badge_outlined)),IconButton(onPressed:_signOutFromCommunity,tooltip:'Sign out of Community',icon:const Icon(Icons.logout_rounded))]),body:Column(children:[
     Container(width:double.infinity,padding:const EdgeInsets.symmetric(horizontal:16,vertical:9),color:const Color(0xFFE0AD25).withValues(alpha:.12),child:Text(communityMode=='locked'?'Community chat is currently closed. You can read previous messages and check back for the next N.G.N. session.':communityMode=='meeting'?'N.G.N. Community meeting is now open • Fellowship with kindness':'Fellowship with kindness • Messages are automatically removed after 30 days',textAlign:TextAlign.center,style:const TextStyle(fontSize:12))),
+    Padding(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text('STORIES', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+      ),
+    ),
     const CommunityStoriesWidget(),
     Expanded(child:Container(
        color: const Color(0xFF07152B),

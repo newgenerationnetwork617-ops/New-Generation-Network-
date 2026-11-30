@@ -303,6 +303,9 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
   bool _deleting = false;
   int _viewCount = 0;
   int _commentCount = 0;
+  int _likeCount = 0;
+  bool _liked = false;
+  bool _liking = false;
   VideoPlayerController? _video;
   int _storyIndex = 0;
 
@@ -324,6 +327,8 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
       _loading = true;
       _viewCount = 0;
       _commentCount = 0;
+      _likeCount = 0;
+      _liked = false;
     });
     await _loadStory();
   }
@@ -364,6 +369,13 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
           .eq('story_id', _storyId);
       _commentCount = comments.length;
 
+      final likes = await _supabase
+          .from('community_story_likes')
+          .select('user_id')
+          .eq('story_id', _storyId);
+      _likeCount = likes.length;
+      _liked = likes.any((row) => row['user_id']?.toString() == user.id);
+
       final signed = await _supabase.storage.from('ngn-downloads').createSignedUrl(_path, 3600);
       if (_isVideo) {
         final controller = VideoPlayerController.networkUrl(Uri.parse(signed));
@@ -383,6 +395,37 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
         _error = error.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _toggleLike() async {
+    final user = _supabase.auth.currentUser;
+    if (user == null || user.isAnonymous || _isOwner || _liking) return;
+    setState(() => _liking = true);
+    try {
+      if (_liked) {
+        await _supabase.from('community_story_likes').delete()
+            .eq('story_id', _storyId).eq('user_id', user.id);
+        if (mounted) setState(() {
+          _liked = false;
+          if (_likeCount > 0) _likeCount -= 1;
+        });
+      } else {
+        await _supabase.from('community_story_likes').insert({
+          'story_id': _storyId,
+          'user_id': user.id,
+        });
+        if (mounted) setState(() {
+          _liked = true;
+          _likeCount += 1;
+        });
+      }
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update your reaction: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _liking = false);
     }
   }
 
@@ -787,6 +830,22 @@ class _CommunityStoryViewerPageState extends State<CommunityStoryViewerPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+                            OutlinedButton.icon(
+                              onPressed: (_isOwner || _liking) ? null : _toggleLike,
+                              icon: _liking
+                                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                                  : Icon(_liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                                      size: 18, color: _liked ? const Color(0xFFFF6B81) : Colors.white),
+                              label: Text('$_likeCount'),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: const Color(0xCC10284B),
+                                side: BorderSide(color: Colors.white.withValues(alpha: .28)),
+                                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
                             if (_isOwner) ...[
                               OutlinedButton.icon(
                                 onPressed: _showViewers,

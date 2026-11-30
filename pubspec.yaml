@@ -23,21 +23,33 @@ dependencies:
   url_launcher: ^6.3.2
   record: ^6.2.1
   audioplayers: ^6.8.1
+  flutter_tts: ^4.2.5
   video_player: ^2.10.1
   visibility_detector: ^0.4.0+2
   flutter_local_notifications: ^22.3.3
   flutter_timezone: ^5.1.1
   timezone: ^0.11.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
   assets:
     - assets/bible/books/
+    - assets/hymns/
     - assets/devotionals/spurgeon-morning/
     - assets/word_of_day/
     - assets/branding/ngn_team_logo.png
     - assets/branding/ngn_app_icon-3.png
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/branding/ngn_app_icon-3.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/branding/ngn_app_icon-3.png"
+  min_sdk_android: 21

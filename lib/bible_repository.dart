@@ -68,6 +68,7 @@ class BibleRepository {
   ];
 
   Database? _database;
+  final Set<String> _verifiedBooks = <String>{};
 
   List<String> get bookNames => List.unmodifiable(_books);
 
@@ -111,6 +112,11 @@ class BibleRepository {
     final parsed = BibleBook.fromJson(
       jsonDecode(raw) as Map<String, dynamic>,
     );
+    if (parsed.name != book || parsed.chapters.isEmpty ||
+        parsed.chapters.any((chapter) => chapter.verses.isEmpty ||
+            chapter.verses.any((verse) => verse.text.trim().isEmpty))) {
+      throw FormatException('The bundled WEB Bible data for $book is incomplete or invalid.');
+    }
 
     await db.transaction((txn) async {
       final batch = txn.batch();
@@ -133,9 +139,26 @@ class BibleRepository {
   }
 
   Future<void> ensureBook(String book) async {
-    if (!await isBookAvailable(book)) {
+    if (_verifiedBooks.contains(book)) return;
+    final db = await _open();
+    final raw = await rootBundle.loadString('assets/bible/books/$book.json');
+    final parsed = BibleBook.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    if (parsed.name != book || parsed.chapters.isEmpty ||
+        parsed.chapters.any((chapter) => chapter.verses.isEmpty ||
+            chapter.verses.any((verse) => verse.text.trim().isEmpty))) {
+      throw FormatException('The bundled WEB Bible data for $book is incomplete or invalid.');
+    }
+    final expectedCount = parsed.chapters.fold<int>(
+      0, (total, chapter) => total + chapter.verses.length,
+    );
+    final rows = await db.rawQuery(
+      'SELECT COUNT(*) AS count FROM verses WHERE book = ?', [book],
+    );
+    final actualCount = ((rows.first['count'] as num?) ?? 0).toInt();
+    if (actualCount != expectedCount) {
       await importBook(book);
     }
+    _verifiedBooks.add(book);
   }
 
   Future<List<BibleChapter>> chapters(String book) async {

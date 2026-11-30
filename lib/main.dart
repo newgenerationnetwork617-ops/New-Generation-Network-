@@ -14,6 +14,7 @@ import 'community_page.dart';
 
 import 'admin_dashboard.dart';
 import 'bible_page.dart';
+import 'prayer_journal_page.dart';
 import 'content_pages.dart';
 import 'content_repository.dart';
 import 'bible_trivia_page.dart';
@@ -99,8 +100,9 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'NEW GENERATION NETWORK',
+      title: 'Holy World [NGN]',
       debugShowCheckedModeBanner: false,
+      restorationScopeId: 'ngn_app',
       themeMode: themeMode,
       theme: ThemeData(
         useMaterial3: true,
@@ -223,13 +225,43 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  static const _selectedTabPreferenceKey = 'ngn_last_selected_tab';
   int index = 0;
   Timer? _dayRefreshTimer;
+
+  Future<void> _restoreSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (!mounted || PushNotificationService.instance.openedRoute.value != null) return;
+      final savedIndex = prefs.getInt(_selectedTabPreferenceKey) ?? 0;
+      if (savedIndex >= 0 && savedIndex < 6 && savedIndex != index) {
+        setState(() => index = savedIndex);
+      }
+    } catch (error) {
+      debugPrint('NGN could not restore the last selected tab: $error');
+    }
+  }
+
+  Future<void> _persistSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_selectedTabPreferenceKey, index);
+    } catch (error) {
+      debugPrint('NGN could not save the last selected tab: $error');
+    }
+  }
+
+  void _selectTab(int value) {
+    if (value < 0 || value >= 6) return;
+    setState(() => index = value);
+    _persistSelectedTab();
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_restoreSelectedTab());
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
     PushNotificationService.instance.openedRoute.addListener(_handlePushNotificationTap);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handlePushNotificationTap());
@@ -252,7 +284,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       'teachings' => 3,
       _ => 0,
     };
-    setState(() => index = destination);
+    _selectTab(destination);
   }
 
   Future<void> _initializeDailyNotificationsSafely() async {
@@ -279,9 +311,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         MaterialPageRoute(builder: (_) => const DevotionalsPage()),
       );
     } else if (payload.startsWith('word:')) {
-      setState(() => index = 0);
+      _selectTab(0);
     } else if (payload.startsWith('reflection:')) {
-      setState(() => index = 2);
+      _selectTab(2);
+    } else if (payload.startsWith('prayer:')) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()));
     }
   }
 
@@ -298,6 +332,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _persistSelectedTab();
+    }
     if (state == AppLifecycleState.resumed) {
       InAppNotificationService.instance.refreshCounts();
       DailyLocalNotificationService.instance.scheduleUpcoming();
@@ -335,6 +374,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       floatingActionButton: index == 4
           ? null
           : FloatingActionButton.small(
+              heroTag: 'ngn_main_shell_menu_fab',
               tooltip: 'More, Settings & Admin',
               onPressed: () => Navigator.push(
                 context,
@@ -354,7 +394,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: index,
-        onDestinationSelected: (value) => setState(() => index = value),
+        onDestinationSelected: _selectTab,
         destinations: [
           const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'Bible'),
@@ -427,43 +467,46 @@ class HomeContent extends StatelessWidget {
                 return Container(
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: dark ? const [Color(0xFF174A91), Color(0xFF10356D), Color(0xFF0A234B)] : const [Color(0xFFFFD76A), Color(0xFFE0AD25), Color(0xFFC18B12)],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF2457A6), Color(0xFF1746A2), Color(0xFF0D2F70)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .45)),
-                    boxShadow: const [BoxShadow(color: Color(0x26123A82), blurRadius: 26, offset: Offset(0, 11))],
+                    border: Border.all(color: const Color(0xFF6F98D8).withValues(alpha: .7)),
+                    boxShadow: const [BoxShadow(color: Color(0x241746A2), blurRadius: 24, offset: Offset(0, 10))],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Container(
                         width: 38, height: 38,
-                        decoration: BoxDecoration(color: dark ? NewGenerationNetworkApp.accentGold.withValues(alpha: .16) : Colors.black.withValues(alpha: .08), borderRadius: BorderRadius.circular(11)),
-                        child: Icon(Icons.auto_stories_rounded, color: dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue, size: 21),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(11)),
+                        child: const Icon(Icons.auto_stories_rounded, color: Colors.white, size: 21),
                       ),
                       const SizedBox(width: 11),
-                      Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: dark ? NewGenerationNetworkApp.accentGold : const Color(0xFF171717), fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+                      const Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
                     ]),
                     const SizedBox(height: 18),
                     if (snapshot.connectionState == ConnectionState.waiting)
-                      const LinearProgressIndicator()
+                      const LinearProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                        backgroundColor: Color(0x557FA8E8),
+                      )
                     else if (verse == null)
-                      Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: dark ? Colors.white70 : const Color(0xFF171717), height: 1.55))
+                      const Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: Color(0xFFDCE8FA), height: 1.55))
                     else ...[
-                      Text(verse['word']?.toString() ?? '', style: TextStyle(color: dark ? Colors.white : const Color(0xFF171717), fontSize: 25, fontWeight: FontWeight.w900)), 
+                      Text(verse['word']?.toString() ?? '', style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 7),
-                      Text(verse['meaning']?.toString() ?? '', style: TextStyle(color: dark ? const Color(0xFFDCE6F7) : const Color(0xFF171717), fontSize: 14, height: 1.45)), 
+                      Text(verse['meaning']?.toString() ?? '', style: const TextStyle(color: Color(0xFFDCE8FA), fontSize: 14, height: 1.45)),
                       const SizedBox(height: 16),
-                      Text('“${verse['verse_text']?.toString() ?? ''}”', style: TextStyle(color: dark ? Colors.white : const Color(0xFF171717), fontSize: 17, height: 1.5, fontWeight: FontWeight.w500)), 
+                      Text('“${verse['verse_text']?.toString() ?? ''}”', style: const TextStyle(color: Colors.white, fontSize: 17, height: 1.5, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 10),
-                      Text(verse['reference']?.toString() ?? '', style: TextStyle(color: dark ? NewGenerationNetworkApp.accentGold : const Color(0xFF171717), fontSize: 14, fontWeight: FontWeight.w900)), 
+                      Text(verse['reference']?.toString() ?? '', style: const TextStyle(color: Color(0xFFBFD7FF), fontSize: 14, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 5),
-                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: TextStyle(color: dark ? const Color(0xFFB9C8DE) : const Color(0xFF333333), fontSize: 10, fontWeight: FontWeight.w600)), 
+                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: const TextStyle(color: Color(0xFFC5D8F4), fontSize: 10, fontWeight: FontWeight.w600)),
                     ],
                     const SizedBox(height: 16),
-                    Container(width: 42, height: 3, decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold, borderRadius: BorderRadius.circular(99))),
+                    Container(width: 42, height: 3, decoration: BoxDecoration(color: Color(0xFFBFD7FF), borderRadius: BorderRadius.circular(99))),
                   ]),
                 );
               },

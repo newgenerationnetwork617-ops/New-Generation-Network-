@@ -1,0 +1,107 @@
+name: Holy World [NGN] Android verification
+
+on:
+  push:
+    branches:
+      - feature/holy-word-study-and-growth
+  pull_request:
+    branches:
+      - redesign/holy-word-gold-notes-community
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/holy-word-android-checks.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: holy-word-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-android:
+    name: Analyze, test, and build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate missing Android platform scaffold
+        run: |
+          if [[ ! -d android ]]; then
+            flutter create --platforms=android --org com.example --project-name new_generation_network .
+          fi
+
+      - name: Apply Holy World [NGN] launcher branding
+        run: python3 scripts/configure_android_branding.py
+
+      - name: Configure existing Firebase Android app
+        run: |
+          if [[ -f google-services.json ]]; then
+            mkdir -p android/app
+            cp google-services.json android/app/google-services.json
+          fi
+
+      - name: Configure Firebase Gradle integration
+        run: python3 scripts/configure_firebase_android.py
+
+      - name: Configure Android notification build requirements
+        run: python3 scripts/configure_android_build.py
+
+      - name: Generate Android home-screen widgets
+        run: |
+          python3 scripts/configure_home_widgets.py
+          python3 scripts/configure_growth_widgets.py
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Regenerate Android launcher icons from approved NGN artwork
+        run: |
+          find android/app/src/main/res -type f -name 'ic_launcher*.png' -delete
+          dart run flutter_launcher_icons
+
+      - name: Prepare bundled offline WEB Bible data
+        run: bash scripts/prepare_bible_data.sh
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run tests when present
+        shell: bash
+        run: |
+          if [[ -d test ]] && find test -type f -name '*_test.dart' -print -quit | grep -q .; then
+            flutter test
+          else
+            echo "No Dart test files are currently present; test step skipped."
+          fi
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: holy-word-ngn-android-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14

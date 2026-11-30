@@ -42,3 +42,35 @@ for book in "${!books[@]}"; do
 done
 
 echo "Offline Bible data prepared: ${#books[@]} books."
+
+python3 - "$OUT" <<'PY'
+import json
+import pathlib
+import sys
+
+folder = pathlib.Path(sys.argv[1])
+files = sorted(folder.glob("*.json"))
+if len(files) != 66:
+    raise SystemExit(f"Expected 66 bundled WEB books, found {len(files)}")
+
+total_chapters = 0
+total_verses = 0
+for path in files:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise SystemExit(f"Invalid JSON in {path.name}: {error}")
+    chapters = data.get("chapters")
+    if not data.get("englishName") or not isinstance(chapters, list) or not chapters:
+        raise SystemExit(f"Missing book name or chapters in {path.name}")
+    for chapter in chapters:
+        verses = chapter.get("verses") if isinstance(chapter, dict) else None
+        if not isinstance(verses, list) or not verses:
+            raise SystemExit(f"Empty or invalid chapter in {path.name}")
+        if any(not str(verse.get("text", "")).strip() for verse in verses):
+            raise SystemExit(f"Blank verse text in {path.name}")
+        total_chapters += 1
+        total_verses += len(verses)
+
+print(f"Validated all 66 offline WEB books: {total_chapters} chapters, {total_verses} verses.")
+PY
