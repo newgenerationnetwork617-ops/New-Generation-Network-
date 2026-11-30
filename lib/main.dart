@@ -430,43 +430,43 @@ class HomeContent extends StatelessWidget {
                 return Container(
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: const [Color(0xFF174A91), Color(0xFF10356D), Color(0xFF0A234B)],
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFFFFE7A3), Color(0xFFF4C653), Color(0xFFE9B52E)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .45)),
-                    boxShadow: const [BoxShadow(color: Color(0x26123A82), blurRadius: 26, offset: Offset(0, 11))],
+                    border: Border.all(color: const Color(0xFFD39A16).withValues(alpha: .65)),
+                    boxShadow: const [BoxShadow(color: Color(0x24B77912), blurRadius: 24, offset: Offset(0, 10))],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Container(
                         width: 38, height: 38,
                         decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .18), borderRadius: BorderRadius.circular(11)),
-                        child: Icon(Icons.auto_stories_rounded, color: dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue, size: 21),
+                        child: const Icon(Icons.auto_stories_rounded, color: Color(0xFF10264A), size: 21),
                       ),
                       const SizedBox(width: 11),
-                      Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: NewGenerationNetworkApp.accentGold, fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
+                      Expanded(child: Text('WORD FOR TODAY', style: TextStyle(color: Color(0xFF17345D), fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.1))),
                     ]),
                     const SizedBox(height: 18),
                     if (snapshot.connectionState == ConnectionState.waiting)
                       const LinearProgressIndicator()
                     else if (verse == null)
-                      Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: Colors.white70, height: 1.55))
+                      Text('Your offline Word for Today is not available for this date.', style: TextStyle(color: Color(0xFF33445F), height: 1.55))
                     else ...[
-                      Text(verse['word']?.toString() ?? '', style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)), 
+                      Text(verse['word']?.toString() ?? '', style: TextStyle(color: Color(0xFF10264A), fontSize: 25, fontWeight: FontWeight.w900)), 
                       const SizedBox(height: 7),
-                      Text(verse['meaning']?.toString() ?? '', style: TextStyle(color: const Color(0xFFDCE6F7), fontSize: 14, height: 1.45)), 
+                      Text(verse['meaning']?.toString() ?? '', style: TextStyle(color: Color(0xFF34445F), fontSize: 14, height: 1.45)), 
                       const SizedBox(height: 16),
-                      Text('“${verse['verse_text']?.toString() ?? ''}”', style: TextStyle(color: dark ? Colors.white : const Color(0xFF171717), fontSize: 17, height: 1.5, fontWeight: FontWeight.w500)), 
+                      Text('“${verse['verse_text']?.toString() ?? ''}”', style: TextStyle(color: Color(0xFF172A47), fontSize: 17, height: 1.5, fontWeight: FontWeight.w600)), 
                       const SizedBox(height: 10),
-                      Text(verse['reference']?.toString() ?? '', style: TextStyle(color: NewGenerationNetworkApp.accentGold, fontSize: 14, fontWeight: FontWeight.w900)), 
+                      Text(verse['reference']?.toString() ?? '', style: TextStyle(color: Color(0xFF805400), fontSize: 14, fontWeight: FontWeight.w900)), 
                       const SizedBox(height: 5),
-                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: TextStyle(color: const Color(0xFFB9C8DE), fontSize: 10, fontWeight: FontWeight.w600)), 
+                      Text(verse['translation']?.toString() ?? 'World English Bible (WEB)', style: TextStyle(color: Color(0xFF56647A), fontSize: 10, fontWeight: FontWeight.w600)), 
                     ],
                     const SizedBox(height: 16),
-                    Container(width: 42, height: 3, decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold, borderRadius: BorderRadius.circular(99))),
+                    Container(width: 42, height: 3, decoration: BoxDecoration(color: Color(0xFFB47B12), borderRadius: BorderRadius.circular(99))),
                   ]),
                 );
               },
