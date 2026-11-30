@@ -338,6 +338,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       floatingActionButton: index == 4
           ? null
           : FloatingActionButton.small(
+              heroTag: 'ngn_main_shell_menu_fab',
               tooltip: 'More, Settings & Admin',
               onPressed: () => Navigator.push(
                 context,
