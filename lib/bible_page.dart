@@ -868,11 +868,12 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
               _readerScrollController.jumpTo(_readerScrollController.position.maxScrollExtent * fraction);
             });
           }
+          final isDarkMode = Theme.of(context).brightness == Brightness.dark;
           final baseStyle = DefaultTextStyle.of(context).style.copyWith(
             fontFamily: 'serif',
             fontSize: 19,
             height: 1.75,
-            color: const Color(0xFF252525),
+            color: isDarkMode ? Colors.white : const Color(0xFF252525),
           );
           final spans = <InlineSpan>[];
           for (final verse in verses) {
@@ -902,9 +903,11 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                         TextSpan(
                           text: '${verse.number} ',
                           style: TextStyle(
-                            color: const Color(0xFFE0AD25),
+                            color: Colors.black,
                             fontWeight: FontWeight.w900,
-                            backgroundColor: selectionColor,
+                            backgroundColor: isDarkMode
+                                ? const Color(0xFFE8E8E8)
+                                : selectionColor,
                           ),
                         ),
                         TextSpan(
