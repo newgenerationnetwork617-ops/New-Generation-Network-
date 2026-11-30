@@ -265,7 +265,7 @@ class _CommunityJoinPageState extends State<CommunityJoinPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (joined) return const CommunityChatPage();
+    if (joined) return const CommunityStatusPage();
 
     final title = isPasswordRecovery
         ? 'Create a new password'
@@ -403,6 +403,49 @@ class _CommunityJoinPageState extends State<CommunityJoinPage> {
                   ],
                 ],
               ),
+      ),
+    );
+  }
+}
+
+
+class CommunityStatusPage extends StatelessWidget {
+  const CommunityStatusPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Community Status')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+        children: [
+          Text('Stay connected',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('Share a moment with the N.G.N. family. Photos and videos disappear after 24 hours.',
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text('Recent statuses',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  ),
+                  const CommunityStoriesWidget(),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text('Tap a member’s status to view it. You can react with a heart.',
+              style: Theme.of(context).textTheme.bodySmall, textAlign: TextAlign.center),
+        ],
       ),
     );
   }
