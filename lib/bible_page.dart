@@ -490,8 +490,9 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
 
   Future<void> _bookmarkSelectedVerses() async {
     final prefs = await SharedPreferences.getInstance();
+    final selected = _selectedVerses;
     final updated = Set<String>.from(_bookmarks);
-    for (final verse in _selectedVerses) {
+    for (final verse in selected) {
       updated.add(_key(verse.number));
     }
     await prefs.setStringList('bible_bookmarks', updated.toList());
@@ -501,7 +502,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
       _selectedVerseNumbers.clear();
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${updated.length - _bookmarks.length + 0} selected verses saved.')),
+      SnackBar(content: Text('${selected.length} verses bookmarked.')),
     );
   }
 
