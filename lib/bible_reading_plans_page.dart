@@ -175,7 +175,6 @@ class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
   }
 
   Future<void> _deletePlan(int index) async {
-    if (_plans[index]['guided'] == true) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -240,19 +239,19 @@ class _BibleReadingPlansPageState extends State<BibleReadingPlansPage> {
                       subtitle: Text(
                         '${_done(_plans[i])} of ${(_plans[i]['items'] as List).length} readings completed',
                       ),
-                      trailing: _plans[i]['guided'] == true
-                          ? const Icon(Icons.auto_awesome_rounded)
-                          : PopupMenuButton<String>(
-                              onSelected: (value) {
-                                if (value == 'delete') _deletePlan(i);
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('Delete plan'),
-                                ),
-                              ],
-                            ),
+                      trailing: PopupMenuButton<String>(
+                        tooltip: 'Plan options',
+                        icon: const Icon(Icons.more_vert_rounded),
+                        onSelected: (value) {
+                          if (value == 'delete') _deletePlan(i);
+                        },
+                        itemBuilder: (_) => const [
+                          PopupMenuItem(
+                            value: 'delete',
+                            child: Text('Delete plan'),
+                          ),
+                        ],
+                      ),
                       children: [
                         for (var j = 0;
                             j < (_plans[i]['items'] as List).length;
