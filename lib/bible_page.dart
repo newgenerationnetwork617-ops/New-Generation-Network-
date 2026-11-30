@@ -115,7 +115,6 @@ class BibleToolsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = BibleRepository();
     return Scaffold(
       appBar: AppBar(title: const Text('Bible Tools')),
       body: ListView(
