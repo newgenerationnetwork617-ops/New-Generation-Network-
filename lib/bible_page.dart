@@ -32,6 +32,16 @@ class _BiblePageState extends State<BiblePage> {
         title: const Text('Holy Bible'),
         actions: [],
       ),
+      floatingActionButton: section == 2
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => showSearch(
+                context: context,
+                delegate: BibleSearchDelegate(repository),
+              ),
+              icon: const Icon(Icons.search_rounded),
+              label: const Text('Search Bible'),
+            ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
@@ -58,9 +68,25 @@ class _BiblePageState extends State<BiblePage> {
               children: [
                 Card(
                   child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFF173D70),
+                      child: Icon(Icons.search_rounded, color: Color(0xFFE0AD25)),
+                    ),
+                    title: const Text('Search the Bible'),
+                    subtitle: const Text('Find words, phrases and Scripture passages'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => showSearch(
+                      context: context,
+                      delegate: BibleSearchDelegate(repository),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: ListTile(
                     leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.grid_view_rounded, color: Color(0xFFE0AD25))),
                     title: const Text('Bible Tools'),
-                    subtitle: const Text('Search, bookmarks, prayer journal, plans and more'),
+                    subtitle: const Text('Bookmarks, prayer journal, plans and more'),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BibleToolsPage())),
                   ),
@@ -94,7 +120,6 @@ class BibleToolsPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          _tool(context, Icons.search_rounded, 'Search Bible', 'Find words and passages', () => showSearch(context: context, delegate: BibleSearchDelegate(repository))),
           _tool(context, Icons.bookmarks_rounded, 'Saved Bible', 'Your bookmarked verses', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleSavedPage()))),
           _tool(context, Icons.volunteer_activism_rounded, 'Prayer Journal', 'Keep track of your prayers', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()))),
           _tool(context, Icons.calendar_month_rounded, 'Bible Reading Plans', 'Guided plans, personal plans and reading history', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BibleReadingPlansPage()))),
@@ -576,6 +601,18 @@ class BibleSearchDelegate extends SearchDelegate<String?> {
             final row = results[index];
             return Card(
               child: ListTile(
+                onTap: () {
+                  final book = row['book']?.toString() ?? '';
+                  final chapter = int.tryParse(row['chapter']?.toString() ?? '') ?? 1;
+                  if (book.isEmpty) return;
+                  Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => BibleChapterPage(
+                      repository: repository,
+                      book: book,
+                      chapter: chapter,
+                    ),
+                  ));
+                },
                 title: Text(
                   '${row['book']} ${row['chapter']}:${row['verse']}',
                   style: const TextStyle(fontWeight: FontWeight.bold),
