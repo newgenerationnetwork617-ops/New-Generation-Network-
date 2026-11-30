@@ -349,6 +349,8 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
   final Map<String, int> _highlights = <String, int>{};
   final List<TapGestureRecognizer> _verseTapRecognizers = <TapGestureRecognizer>[];
+  final Set<int> _selectedVerseNumbers = <int>{};
+  List<BibleVerse> _visibleVerses = const <BibleVerse>[];
   bool _chapterCompleted = false;
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
@@ -451,6 +453,102 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
         SnackBar(content: Text(note.isEmpty ? 'Note removed.' : 'Note saved on this phone.')),
       );
     }
+  }
+
+  void _toggleVerseSelection(BibleVerse verse, {bool begin = false}) {
+    setState(() {
+      if (begin) {
+        _selectedVerseNumbers
+          ..clear()
+          ..add(verse.number);
+      } else if (!_selectedVerseNumbers.add(verse.number)) {
+        _selectedVerseNumbers.remove(verse.number);
+      }
+    });
+  }
+
+  List<BibleVerse> get _selectedVerses => _visibleVerses
+      .where((verse) => _selectedVerseNumbers.contains(verse.number))
+      .toList();
+
+  void _clearVerseSelection() {
+    setState(_selectedVerseNumbers.clear);
+  }
+
+  Future<void> _copySelectedVerses() async {
+    final selected = _selectedVerses;
+    final text = selected.map((verse) =>
+      '${widget.book} ${widget.chapter}:${verse.number} — ${verse.text}'
+    ).join('\\n');
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${selected.length} verses copied.')),
+    );
+    _clearVerseSelection();
+  }
+
+  Future<void> _bookmarkSelectedVerses() async {
+    final prefs = await SharedPreferences.getInstance();
+    final updated = Set<String>.from(_bookmarks);
+    for (final verse in _selectedVerses) {
+      updated.add(_key(verse.number));
+    }
+    await prefs.setStringList('bible_bookmarks', updated.toList());
+    if (!mounted) return;
+    setState(() {
+      _bookmarks = updated;
+      _selectedVerseNumbers.clear();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${updated.length - _bookmarks.length + 0} selected verses saved.')),
+    );
+  }
+
+  Future<void> _highlightSelectedVerses(int color) async {
+    final prefs = await SharedPreferences.getInstance();
+    final selected = _selectedVerses;
+    setState(() {
+      for (final verse in selected) {
+        _highlights[_key(verse.number)] = color;
+      }
+      _selectedVerseNumbers.clear();
+    });
+    await prefs.setStringList(
+      'bible_verse_highlights',
+      _highlights.entries.map((entry) => '${entry.key}|${entry.value}').toList(),
+    );
+  }
+
+  Future<void> _showBulkHighlightPicker() async {
+    final color = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Highlight selected verses', style: TextStyle(fontWeight: FontWeight.bold)),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 18,
+                children: [
+                  for (final color in const [0xFFFFE082, 0xFFA5D6A7, 0xFF90CAF9, 0xFFE1BEE7])
+                    IconButton(
+                      tooltip: 'Apply highlight',
+                      onPressed: () => Navigator.pop(sheetContext, color),
+                      icon: CircleAvatar(radius: 17, backgroundColor: Color(color)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (color != null && mounted) await _highlightSelectedVerses(color);
   }
 
   Future<void> _setHighlight(BibleVerse verse, int? color) async {
@@ -588,6 +686,47 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
           ),
         ],
       ),
+      bottomNavigationBar: _selectedVerseNumbers.isEmpty
+          ? null
+          : SafeArea(
+              child: Material(
+                elevation: 12,
+                color: Theme.of(context).colorScheme.surface,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'Clear selection',
+                        onPressed: _clearVerseSelection,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${_selectedVerseNumbers.length} selected',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Copy selected verses',
+                        onPressed: _copySelectedVerses,
+                        icon: const Icon(Icons.copy_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Bookmark selected verses',
+                        onPressed: _bookmarkSelectedVerses,
+                        icon: const Icon(Icons.bookmark_add_rounded),
+                      ),
+                      IconButton(
+                        tooltip: 'Highlight selected verses',
+                        onPressed: _showBulkHighlightPicker,
+                        icon: const Icon(Icons.format_color_fill_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
       body: FutureBuilder<List<BibleVerse>>(
         future: widget.repository.verses(widget.book, widget.chapter),
         builder: (context, snapshot) {
@@ -598,6 +737,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             return Center(child: Text('Bible data is not ready: ${snapshot.error}'));
           }
           final verses = snapshot.data ?? const <BibleVerse>[];
+          _visibleVerses = verses;
           final baseStyle = DefaultTextStyle.of(context).style.copyWith(
             fontSize: 18,
             height: 1.85,
@@ -606,7 +746,16 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
           for (final verse in verses) {
             final key = _key(verse.number);
             final highlight = _highlights[key];
-            final recognizer = TapGestureRecognizer()..onTap = () => _showVerseActions(verse);
+            final selected = _selectedVerseNumbers.contains(verse.number);
+            final recognizer = TapGestureRecognizer()
+              ..onTap = () {
+                if (_selectedVerseNumbers.isNotEmpty) {
+                  _toggleVerseSelection(verse);
+                } else {
+                  _showVerseActions(verse);
+                }
+              }
+              ..onLongPress = () => _toggleVerseSelection(verse, begin: true);
             _verseTapRecognizers.add(recognizer);
             spans.add(
               TextSpan(
@@ -614,7 +763,9 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                 style: TextStyle(
                   color: const Color(0xFFE0AD25),
                   fontWeight: FontWeight.w900,
-                  backgroundColor: highlight == null ? null : Color(highlight).withValues(alpha: .42),
+                  backgroundColor: selected
+                      ? Theme.of(context).colorScheme.primary.withValues(alpha: .24)
+                      : highlight == null ? null : Color(highlight).withValues(alpha: .42),
                 ),
                 recognizer: recognizer,
               ),
@@ -624,7 +775,9 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                 text: '${verse.text} ',
                 style: TextStyle(
                   color: baseStyle.color,
-                  backgroundColor: highlight == null ? null : Color(highlight).withValues(alpha: .42),
+                  backgroundColor: selected
+                      ? Theme.of(context).colorScheme.primary.withValues(alpha: .24)
+                      : highlight == null ? null : Color(highlight).withValues(alpha: .42),
                 ),
                 recognizer: recognizer,
               ),
@@ -644,7 +797,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Tap a verse number or its text to copy, bookmark, add a note or highlight it.',
+                'Tap a verse for its options, or press and hold to select several verses.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
@@ -654,10 +807,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
       ),
     );
   }
-}
-}
-
-class BibleSearchDelegate extends SearchDelegate<String?> {
+}class BibleSearchDelegate extends SearchDelegate<String?> {
   BibleSearchDelegate(this.repository);
 
   final BibleRepository repository;
