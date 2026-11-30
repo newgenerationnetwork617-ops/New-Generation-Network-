@@ -242,12 +242,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  void _persistSelectedTab() {
-    unawaited(SharedPreferences.getInstance().then(
-      (prefs) => prefs.setInt(_selectedTabPreferenceKey, index),
-    ).catchError((Object error) {
+  Future<void> _persistSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_selectedTabPreferenceKey, index);
+    } catch (error) {
       debugPrint('NGN could not save the last selected tab: $error');
-    }));
+    }
   }
 
   void _selectTab(int value) {
@@ -310,9 +311,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         MaterialPageRoute(builder: (_) => const DevotionalsPage()),
       );
     } else if (payload.startsWith('word:')) {
-      setState(() => index = 0);
+      _selectTab(0);
     } else if (payload.startsWith('reflection:')) {
-      setState(() => index = 2);
+      _selectTab(2);
     } else if (payload.startsWith('prayer:')) {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const PrayerJournalPage()));
     }
