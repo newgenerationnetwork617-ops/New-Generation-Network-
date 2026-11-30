@@ -348,6 +348,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   final Set<int> _selectedVerseNumbers = <int>{};
   List<BibleVerse> _visibleVerses = const <BibleVerse>[];
   bool _chapterCompleted = false;
+  bool _selectionMode = false;
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
   String _key(int verse) => '${widget.book}|${widget.chapter}|$verse';
@@ -666,6 +667,16 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
         title: Text('${widget.book} ${widget.chapter}'),
         actions: [
           IconButton(
+            tooltip: _selectionMode ? 'Exit verse selection' : 'Select multiple verses',
+            onPressed: () {
+              setState(() {
+                _selectionMode = !_selectionMode;
+                if (!_selectionMode) _selectedVerseNumbers.clear();
+              });
+            },
+            icon: Icon(_selectionMode ? Icons.check_box_rounded : Icons.library_add_check_rounded),
+          ),
+          IconButton(
             tooltip: 'Listen to this chapter',
             onPressed: () async {
               final verses = await widget.repository.verses(widget.book, widget.chapter);
@@ -683,7 +694,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
           ),
         ],
       ),
-      bottomNavigationBar: _selectedVerseNumbers.isEmpty
+      bottomNavigationBar: !_selectionMode && _selectedVerseNumbers.isEmpty
           ? null
           : SafeArea(
               child: Material(
@@ -694,13 +705,20 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: 'Clear selection',
-                        onPressed: _clearVerseSelection,
+                        tooltip: 'Exit verse selection',
+                        onPressed: () {
+                          setState(() {
+                            _selectionMode = false;
+                            _selectedVerseNumbers.clear();
+                          });
+                        },
                         icon: const Icon(Icons.close_rounded),
                       ),
                       Expanded(
                         child: Text(
-                          '${_selectedVerseNumbers.length} selected',
+                          _selectedVerseNumbers.isEmpty
+                              ? 'Tap verses to select'
+                              : '${_selectedVerseNumbers.length} selected',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -746,13 +764,12 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             final selected = _selectedVerseNumbers.contains(verse.number);
             final recognizer = TapGestureRecognizer()
               ..onTap = () {
-                if (_selectedVerseNumbers.isNotEmpty) {
+                if (_selectionMode) {
                   _toggleVerseSelection(verse);
                 } else {
                   _showVerseActions(verse);
                 }
-              }
-              ..onLongPress = () => _toggleVerseSelection(verse, begin: true);
+              };
             _verseTapRecognizers.add(recognizer);
             spans.add(
               TextSpan(
