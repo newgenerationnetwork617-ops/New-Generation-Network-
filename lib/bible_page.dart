@@ -34,6 +34,7 @@ class _BiblePageState extends State<BiblePage> {
       floatingActionButton: section == 2
           ? null
           : FloatingActionButton.extended(
+              heroTag: 'ngn_bible_search_fab',
               onPressed: () => showSearch(
                 context: context,
                 delegate: BibleSearchDelegate(repository),
