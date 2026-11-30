@@ -330,11 +330,13 @@ class BibleChapterPage extends StatefulWidget {
     required this.repository,
     required this.book,
     required this.chapter,
+    this.initialVerse,
   });
 
   final BibleRepository repository;
   final String book;
   final int chapter;
+  final int? initialVerse;
 
   @override
   State<BibleChapterPage> createState() => _BibleChapterPageState();
@@ -349,6 +351,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   List<BibleVerse> _visibleVerses = const <BibleVerse>[];
   bool _chapterCompleted = false;
   bool _selectionMode = false;
+  bool _initialVerseJumpDone = false;
 
   String get _chapterKey => '${widget.book}|${widget.chapter}';
   String _key(int verse) => '${widget.book}|${widget.chapter}|$verse';
@@ -650,6 +653,91 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
     }
   }
 
+  Future<void> _openPassagePicker() async {
+    String selectedBook = widget.book;
+    int selectedChapter = widget.chapter;
+    final verseController = TextEditingController();
+    final selection = await showModalBottomSheet<List<dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, setSheetState) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
+            child: FutureBuilder<List<BibleChapter>>(
+              future: widget.repository.chapters(selectedBook),
+              builder: (context, snapshot) {
+                final chapters = snapshot.data ?? const <BibleChapter>[];
+                final validChapter = chapters.any((item) => item.number == selectedChapter)
+                    ? selectedChapter
+                    : (chapters.isEmpty ? 1 : chapters.first.number);
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Go to a passage', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      value: selectedBook,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Bible book', border: OutlineInputBorder()),
+                      items: widget.repository.bookNames.map((name) => DropdownMenuItem(value: name, child: Text(name))).toList(),
+                      onChanged: (value) {
+                        if (value != null) setSheetState(() { selectedBook = value; selectedChapter = 1; verseController.clear(); });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    if (snapshot.connectionState == ConnectionState.waiting)
+                      const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()))
+                    else if (snapshot.hasError)
+                      Text('Could not load chapters: ${snapshot.error}')
+                    else
+                      DropdownButtonFormField<int>(
+                        value: validChapter,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Chapter', border: OutlineInputBorder()),
+                        items: chapters.map((item) => DropdownMenuItem(value: item.number, child: Text('Chapter ${item.number}'))).toList(),
+                        onChanged: (value) { if (value != null) setSheetState(() => selectedChapter = value); },
+                      ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: verseController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'Verse (optional)', hintText: 'e.g. 16', border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: chapters.isEmpty ? null : () => Navigator.pop(sheetContext, [selectedBook, validChapter, int.tryParse(verseController.text.trim())]),
+                        child: const Text('Open passage'),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    verseController.dispose();
+    if (selection == null || !mounted) return;
+    final nextBook = selection[0] as String;
+    final nextChapter = selection[1] as int;
+    final nextVerse = selection[2] as int?;
+    if (nextBook == widget.book && nextChapter == widget.chapter && nextVerse == null) return;
+    Navigator.of(context).pushReplacement(MaterialPageRoute(
+      builder: (_) => BibleChapterPage(
+        repository: widget.repository,
+        book: nextBook,
+        chapter: nextChapter,
+        initialVerse: nextVerse,
+      ),
+    ));
+  }
+
   @override
   void dispose() {
     _readerScrollController.dispose();
@@ -660,7 +748,18 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.book} ${widget.chapter}'),
+        title: TextButton(
+          onPressed: _openPassagePicker,
+          style: TextButton.styleFrom(foregroundColor: Colors.white, padding: EdgeInsets.zero),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: Text('${widget.book} ${widget.chapter}', overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800))),
+              const SizedBox(width: 5),
+              const Icon(Icons.arrow_drop_down_rounded, color: Color(0xFFE0AD25), size: 26),
+            ],
+          ),
+        ),
         actions: [
           IconButton(
             tooltip: 'Search the Bible',
@@ -757,6 +856,14 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
           }
           final verses = snapshot.data ?? const <BibleVerse>[];
           _visibleVerses = verses;
+          if (!_initialVerseJumpDone && widget.initialVerse != null && verses.isNotEmpty) {
+            _initialVerseJumpDone = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!_readerScrollController.hasClients) return;
+              final fraction = ((widget.initialVerse! - 1) / verses.length).clamp(0.0, 1.0);
+              _readerScrollController.jumpTo(_readerScrollController.position.maxScrollExtent * fraction);
+            });
+          }
           final baseStyle = DefaultTextStyle.of(context).style.copyWith(
             fontFamily: 'serif',
             fontSize: 19,
