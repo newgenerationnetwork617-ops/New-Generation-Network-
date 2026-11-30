@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,20 +30,35 @@ class _BiblePageState extends State<BiblePage> {
         title: const Text('Holy Bible'),
         actions: [],
       ),
-      floatingActionButton: section == 2
-          ? null
-          : FloatingActionButton.extended(
-              heroTag: 'ngn_bible_search_fab',
-              onPressed: () => showSearch(
-                context: context,
-                delegate: BibleSearchDelegate(repository),
-              ),
-              icon: const Icon(Icons.search_rounded),
-              label: const Text('Search Bible'),
-            ),
       body: Column(children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: TextField(
+            readOnly: true,
+            onTap: () => showSearch(
+              context: context,
+              delegate: BibleSearchDelegate(repository),
+            ),
+            decoration: InputDecoration(
+              hintText: 'Search the Bible',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: const Icon(Icons.tune_rounded),
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.surface,
+              contentPadding: const EdgeInsets.symmetric(vertical: 13),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<int>(
@@ -66,22 +80,6 @@ class _BiblePageState extends State<BiblePage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFF173D70),
-                      child: Icon(Icons.search_rounded, color: Color(0xFFE0AD25)),
-                    ),
-                    title: const Text('Search the Bible'),
-                    subtitle: const Text('Find words, phrases and Scripture passages'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => showSearch(
-                      context: context,
-                      delegate: BibleSearchDelegate(repository),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Card(
                   child: ListTile(
                     leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.grid_view_rounded, color: Color(0xFFE0AD25))),
@@ -345,7 +343,8 @@ class BibleChapterPage extends StatefulWidget {
 class _BibleChapterPageState extends State<BibleChapterPage> {
   Set<String> _bookmarks = <String>{};
   final Map<String, int> _highlights = <String, int>{};
-  final List<TapGestureRecognizer> _verseTapRecognizers = <TapGestureRecognizer>[];
+  final ScrollController _readerScrollController = ScrollController();
+  late Future<List<BibleVerse>> _versesFuture;
   final Set<int> _selectedVerseNumbers = <int>{};
   List<BibleVerse> _visibleVerses = const <BibleVerse>[];
   bool _chapterCompleted = false;
@@ -357,6 +356,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   @override
   void initState() {
     super.initState();
+    _versesFuture = widget.repository.verses(widget.book, widget.chapter);
     _loadBookmarks();
     _loadChapterProgress();
   }
@@ -456,6 +456,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
   void _toggleVerseSelection(BibleVerse verse, {bool begin = false}) {
     setState(() {
       if (begin) {
+        _selectionMode = true;
         _selectedVerseNumbers
           ..clear()
           ..add(verse.number);
@@ -651,22 +652,24 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
 
   @override
   void dispose() {
-    for (final recognizer in _verseTapRecognizers) {
-      recognizer.dispose();
-    }
+    _readerScrollController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    for (final recognizer in _verseTapRecognizers) {
-      recognizer.dispose();
-    }
-    _verseTapRecognizers.clear();
     return Scaffold(
       appBar: AppBar(
         title: Text('${widget.book} ${widget.chapter}'),
         actions: [
+          IconButton(
+            tooltip: 'Search the Bible',
+            onPressed: () => showSearch(
+              context: context,
+              delegate: BibleSearchDelegate(widget.repository),
+            ),
+            icon: const Icon(Icons.search_rounded),
+          ),
           IconButton(
             tooltip: _selectionMode ? 'Exit verse selection' : 'Select multiple verses',
             onPressed: () {
@@ -744,7 +747,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
               ),
             ),
       body: FutureBuilder<List<BibleVerse>>(
-        future: widget.repository.verses(widget.book, widget.chapter),
+        future: _versesFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
@@ -755,64 +758,69 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
           final verses = snapshot.data ?? const <BibleVerse>[];
           _visibleVerses = verses;
           final baseStyle = DefaultTextStyle.of(context).style.copyWith(
-            fontSize: 18,
-            height: 1.85,
+            fontFamily: 'serif',
+            fontSize: 19,
+            height: 1.75,
+            color: const Color(0xFF252525),
           );
           final spans = <InlineSpan>[];
           for (final verse in verses) {
             final key = _key(verse.number);
             final highlight = _highlights[key];
             final selected = _selectedVerseNumbers.contains(verse.number);
-            final recognizer = TapGestureRecognizer()
-              ..onTap = () {
-                if (_selectionMode) {
-                  _toggleVerseSelection(verse);
-                } else {
-                  _showVerseActions(verse);
-                }
-              };
-            _verseTapRecognizers.add(recognizer);
+            final selectionColor = selected
+                ? Theme.of(context).colorScheme.primary.withValues(alpha: .24)
+                : highlight == null ? null : Color(highlight).withValues(alpha: .42);
             spans.add(
-              TextSpan(
-                text: '${verse.number} ',
-                style: TextStyle(
-                  color: const Color(0xFFE0AD25),
-                  fontWeight: FontWeight.w900,
-                  backgroundColor: selected
-                      ? Theme.of(context).colorScheme.primary.withValues(alpha: .24)
-                      : highlight == null ? null : Color(highlight).withValues(alpha: .42),
+              WidgetSpan(
+                alignment: PlaceholderAlignment.baseline,
+                baseline: TextBaseline.alphabetic,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () {
+                    if (_selectionMode) {
+                      _toggleVerseSelection(verse);
+                    } else {
+                      _showVerseActions(verse);
+                    }
+                  },
+                  onLongPress: () => _toggleVerseSelection(verse, begin: true),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${verse.number} ',
+                          style: TextStyle(
+                            color: const Color(0xFFE0AD25),
+                            fontWeight: FontWeight.w900,
+                            backgroundColor: selectionColor,
+                          ),
+                        ),
+                        TextSpan(
+                          text: '${verse.text} ',
+                          style: TextStyle(
+                            color: baseStyle.color,
+                            backgroundColor: selectionColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                    style: baseStyle,
+                  ),
                 ),
-                recognizer: recognizer,
-              ),
-            );
-            spans.add(
-              TextSpan(
-                text: '${verse.text} ',
-                style: TextStyle(
-                  color: baseStyle.color,
-                  backgroundColor: selected
-                      ? Theme.of(context).colorScheme.primary.withValues(alpha: .24)
-                      : highlight == null ? null : Color(highlight).withValues(alpha: .42),
-                ),
-                recognizer: recognizer,
               ),
             );
           }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+            controller: _readerScrollController,
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 36),
             children: [
-              Card(
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-                  child: RichText(
-                    text: TextSpan(style: baseStyle, children: spans),
-                  ),
-                ),
+              RichText(
+                text: TextSpan(style: baseStyle, children: spans),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 18),
               Text(
-                'Tap a verse for its options, or press and hold to select several verses.',
+                'Tap a verse for its options. Press and hold a verse to begin selecting several verses.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
