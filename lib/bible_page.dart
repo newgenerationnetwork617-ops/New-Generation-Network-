@@ -661,12 +661,14 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext) {
+        Future<List<BibleChapter>> chaptersFuture = widget.repository.chapters(selectedBook);
+        return StatefulBuilder(
         builder: (context, setSheetState) => SafeArea(
           child: Padding(
             padding: EdgeInsets.fromLTRB(20, 8, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
             child: FutureBuilder<List<BibleChapter>>(
-              future: widget.repository.chapters(selectedBook),
+              future: chaptersFuture,
               builder: (context, snapshot) {
                 final chapters = snapshot.data ?? const <BibleChapter>[];
                 final validChapter = chapters.any((item) => item.number == selectedChapter)
@@ -684,7 +686,7 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                       decoration: const InputDecoration(labelText: 'Bible book', border: OutlineInputBorder()),
                       items: widget.repository.bookNames.map((name) => DropdownMenuItem(value: name, child: Text(name))).toList(),
                       onChanged: (value) {
-                        if (value != null) setSheetState(() { selectedBook = value; selectedChapter = 1; verseController.clear(); });
+                        if (value != null) setSheetState(() { selectedBook = value; selectedChapter = 1; verseController.clear(); chaptersFuture = widget.repository.chapters(value); });
                       },
                     ),
                     const SizedBox(height: 12),
@@ -720,7 +722,8 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
             ),
           ),
         ),
-      ),
+      );
+      },
     );
     verseController.dispose();
     if (selection == null || !mounted) return;
