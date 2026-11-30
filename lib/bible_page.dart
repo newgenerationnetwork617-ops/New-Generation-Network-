@@ -30,6 +30,17 @@ class _BiblePageState extends State<BiblePage> {
         title: const Text('Holy Bible'),
         actions: [],
       ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      floatingActionButton: FloatingActionButton.small(
+        heroTag: 'ngn_bible_tools_fab',
+        tooltip: 'Bible Tools',
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const BibleToolsPage()),
+        ),
+        backgroundColor: const Color(0xFFE0AD25),
+        foregroundColor: const Color(0xFF081629),
+        child: const Icon(Icons.grid_view_rounded),
+      ),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -80,16 +91,6 @@ class _BiblePageState extends State<BiblePage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
-                Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.grid_view_rounded, color: Color(0xFFE0AD25))),
-                    title: const Text('Bible Tools'),
-                    subtitle: const Text('Bookmarks, prayer journal, plans and more'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BibleToolsPage())),
-                  ),
-                ),
-                const SizedBox(height: 8),
                 Card(
                   child: ListTile(
                     leading: const CircleAvatar(backgroundColor: Color(0xFF173D70), child: Icon(Icons.offline_bolt_rounded, color: Color(0xFFE0AD25))),
