@@ -118,7 +118,7 @@ Deno.serve(async (req: Request) => {
       if (!data) return new Response(JSON.stringify({ error: "Announcement not found" }), { status: 404, headers: { ...cors, "Content-Type": "application/json" } });
       title = data.title || "N.G.N. Announcement";
       body = String(data.body || "A new announcement has been published.").slice(0, 180);
-      route = "home";
+      route = "announcements";
     } else if (type === "devotional") {
       const { data } = await admin.from("devotionals").select("title,message").eq("id", recordId).maybeSingle();
       if (!data) return new Response(JSON.stringify({ error: "Devotional not found" }), { status: 404, headers: { ...cors, "Content-Type": "application/json" } });
