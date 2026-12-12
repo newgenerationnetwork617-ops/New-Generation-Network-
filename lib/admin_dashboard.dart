@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'notification_dispatcher.dart';
 
 import 'admin_content_manager.dart';
 import 'admin_storage_page.dart';
@@ -263,7 +264,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                await supabase.from('devotionals').insert({
+                final publishedRecord = await supabase.from('devotionals').insert({
                 'title': title.text.trim(),
                 'theme': theme.text.trim(),
                 'bible_reference': bible.text.trim(),
@@ -272,7 +273,8 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                 'memory_verse': memoryVerse.text.trim(),
                 'prayer': prayer.text.trim(),
                 'published_at': DateTime.now().toIso8601String(),
-              });
+              }).select('id').single();
+await NotificationDispatcher.send('devotional', publishedRecord['id']);
               }, 'Devotional published.');
               if (ok && mounted) Navigator.pop(context);
             },
@@ -318,14 +320,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                await supabase.from('teachings').insert({
+                final publishedRecord = await supabase.from('teachings').insert({
                 'title': title.text.trim(),
                 'speaker': speaker.text.trim(),
                 'description': description.text.trim(),
                 'youtube_url': url.text.trim(),
                 'media_url': mediaUrl.text.trim(),
                 'published_at': DateTime.now().toIso8601String(),
-              });
+              }).select('id').single();
+await NotificationDispatcher.send('teaching', publishedRecord['id']);
               }, 'Teaching published.');
               if (ok && mounted) Navigator.pop(context);
             },
@@ -421,14 +424,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
         fileOptions: FileOptions(contentType: mime, upsert: false),
       );
       final publicUrl = supabase.storage.from('ngn-media').getPublicUrl(storagePath);
-      await supabase.from('teachings').insert({
+      final publishedRecord = await supabase.from('teachings').insert({
         'title': title.text.trim(),
         'speaker': speaker.text.trim().isEmpty ? null : speaker.text.trim(),
         'description': description.text.trim().isEmpty ? null : description.text.trim(),
         'content_type': 'book',
         'media_url': publicUrl,
         'published_at': DateTime.now().toUtc().toIso8601String(),
-      });
+      }).select('id').single();
+await NotificationDispatcher.send('teaching', publishedRecord['id']);
       notice('Teaching book uploaded and published.');
     } catch (e) {
       try {
@@ -462,11 +466,12 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                await supabase.from('announcements').insert({
+                final publishedRecord = await supabase.from('announcements').insert({
                 'title': title.text.trim(),
                 'body': body.text.trim(),
                 'published_at': DateTime.now().toIso8601String(),
-              });
+              }).select('id').single();
+await NotificationDispatcher.send('announcement', publishedRecord['id']);
               }, 'Announcement published.');
               if (ok && mounted) Navigator.pop(context);
             },
@@ -530,14 +535,15 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             FilledButton(
               onPressed: () async {
                 final ok = await runSave(() async {
-                  await supabase.from('events').insert({
+                  final publishedRecord = await supabase.from('events').insert({
                     'title': title.text.trim(),
                     'description': description.text.trim(),
                     'venue': venue.text.trim(),
                     'starts_at': startsAt.toUtc().toIso8601String(),
                     'published': true,
                     'published_at': DateTime.now().toUtc().toIso8601String(),
-                  });
+                  }).select('id').single();
+await NotificationDispatcher.send('event', publishedRecord['id']);
                 }, 'Event published.');
                 if (ok && dialogContext.mounted) Navigator.pop(dialogContext);
               },
