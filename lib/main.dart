@@ -260,7 +260,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _restoreSelectedTab() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted || PushNotificationService.instance.openedRoute.value != null) return;
+      if (!mounted) return;
       final savedIndex = prefs.getInt(_selectedTabPreferenceKey) ?? 0;
       if (savedIndex >= 0 && savedIndex < 6 && savedIndex != index) {
         setState(() => index = savedIndex);
@@ -291,8 +291,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreSelectedTab());
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
-    PushNotificationService.instance.openedRoute.addListener(_handlePushNotificationTap);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _handlePushNotificationTap());
+    PushNotificationService.instance.onNotificationTap = _handlePushNotificationTap;
     _scheduleLocalMidnightRefresh();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Notification scheduling is optional and can take time on some devices.
@@ -301,11 +300,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     });
   }
 
-  void _handlePushNotificationTap() {
-    final service = PushNotificationService.instance;
-    final route = service.openedRoute.value;
-    if (route == null || !mounted) return;
-    service.openedRoute.value = null;
+  void _handlePushNotificationTap(String route) {
+    if (!mounted) return;
     final destination = switch (route) {
       'community' => 4,
       'devotionals' => 2,
@@ -380,7 +376,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     DailyLocalNotificationService.instance.openedPayload.removeListener(_handleDailyNotificationTap);
-    PushNotificationService.instance.openedRoute.removeListener(_handlePushNotificationTap);
+    PushNotificationService.instance.onNotificationTap = null;
     _dayRefreshTimer?.cancel();
     super.dispose();
   }
