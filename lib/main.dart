@@ -36,6 +36,40 @@ Future<void> _initializePushNotificationsSafely() async {
   }
 }
 
+void _handlePushNotificationRoute(String route) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+    switch (route) {
+      case 'community':
+        navigator.push(MaterialPageRoute(builder: (_) => const CommunityPage()));
+        break;
+      case 'devotionals':
+        navigator.push(MaterialPageRoute(builder: (_) => const DevotionalsPage()));
+        break;
+      case 'teachings':
+        navigator.push(MaterialPageRoute(builder: (_) => const TeachingsPage()));
+        break;
+      case 'events':
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsPage()));
+        break;
+      case 'home':
+      default:
+        navigator.popUntil((route) => route.isFirst);
+    }
+  });
+}
+
+Future<void> _initializeAppNotificationsSafely() async {
+  try {
+    await InAppNotificationService.instance.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('NGN in-app notification setup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+  await _initializePushNotificationsSafely();
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
@@ -46,11 +80,13 @@ Future<void> main() async {
   // Render the app before starting optional notification setup. If Firebase,
   // Google Play services, or notification permissions are unavailable, NGN
   // must still open normally instead of remaining on a black screen.
+  PushNotificationService.instance.onNotificationTap =
+      _handlePushNotificationRoute;
   runApp(const NewGenerationNetworkApp());
 
-  unawaited(_initializePushNotificationsSafely());
-  // In-app counters and guest chat identity can refresh after the first frame.
-  unawaited(InAppNotificationService.instance.initialize());
+  // Create the guest session first so the device token can be registered
+  // securely with the Supabase Edge Function.
+  unawaited(_initializeAppNotificationsSafely());
 }
 
 class NewGenerationNetworkApp extends StatefulWidget {
