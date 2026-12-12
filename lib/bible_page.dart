@@ -905,14 +905,14 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                           style: TextStyle(
                             color: isDarkMode ? const Color(0xFFE0AD25) : Colors.black,
                             fontWeight: FontWeight.w900,
-                            backgroundColor: selectionColor,
+                            backgroundColor: selectionColor ?? Colors.transparent,
                           ),
                         ),
                         TextSpan(
                           text: '${verse.text} ',
                           style: TextStyle(
                             color: baseStyle.color,
-                            backgroundColor: selectionColor,
+                            backgroundColor: selectionColor ?? Colors.transparent,
                           ),
                         ),
                       ],
