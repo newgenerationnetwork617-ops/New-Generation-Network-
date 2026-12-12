@@ -264,7 +264,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                final publishedRecord = await supabase.from('devotional').insert({
+                final publishedRecord = await supabase.from('devotionals').insert({
                 'title': title.text.trim(),
                 'theme': theme.text.trim(),
                 'bible_reference': bible.text.trim(),
@@ -320,7 +320,7 @@ await NotificationDispatcher.send('devotional', publishedRecord['id']);
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                final publishedRecord = await supabase.from('teaching').insert({
+                final publishedRecord = await supabase.from('teachings').insert({
                 'title': title.text.trim(),
                 'speaker': speaker.text.trim(),
                 'description': description.text.trim(),
@@ -424,7 +424,7 @@ await NotificationDispatcher.send('teaching', publishedRecord['id']);
         fileOptions: FileOptions(contentType: mime, upsert: false),
       );
       final publicUrl = supabase.storage.from('ngn-media').getPublicUrl(storagePath);
-      final publishedRecord = await supabase.from('teaching').insert({
+      final publishedRecord = await supabase.from('teachings').insert({
         'title': title.text.trim(),
         'speaker': speaker.text.trim().isEmpty ? null : speaker.text.trim(),
         'description': description.text.trim().isEmpty ? null : description.text.trim(),
@@ -466,7 +466,7 @@ await NotificationDispatcher.send('teaching', publishedRecord['id']);
           FilledButton(
             onPressed: () async {
               final ok = await runSave(() async {
-                final publishedRecord = await supabase.from('announcement').insert({
+                final publishedRecord = await supabase.from('announcements').insert({
                 'title': title.text.trim(),
                 'body': body.text.trim(),
                 'published_at': DateTime.now().toIso8601String(),
@@ -535,7 +535,7 @@ await NotificationDispatcher.send('announcement', publishedRecord['id']);
             FilledButton(
               onPressed: () async {
                 final ok = await runSave(() async {
-                  final publishedRecord = await supabase.from('event').insert({
+                  final publishedRecord = await supabase.from('events').insert({
                     'title': title.text.trim(),
                     'description': description.text.trim(),
                     'venue': venue.text.trim(),
