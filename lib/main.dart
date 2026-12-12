@@ -47,6 +47,9 @@ void _handlePushNotificationRoute(String route) {
       case 'devotionals':
         navigator.push(MaterialPageRoute(builder: (_) => const DevotionalsPage()));
         break;
+      case 'announcements':
+        navigator.push(MaterialPageRoute(builder: (_) => const AnnouncementsPage()));
+        break;
       case 'teachings':
         navigator.push(MaterialPageRoute(builder: (_) => const TeachingsPage()));
         break;
