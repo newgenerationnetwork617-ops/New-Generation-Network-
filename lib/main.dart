@@ -753,11 +753,11 @@ class _MoreTile extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         leading: badge == null
-            ? Icon(icon, color: NewGenerationNetworkApp.primaryBlue)
+            ? Icon(icon, color: iconColor)
             : _NotificationBadgeIcon(
                 icon: icon,
                 unread: badge!,
-                color: NewGenerationNetworkApp.primaryBlue,
+                color: iconColor,
               ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: const Icon(Icons.chevron_right_rounded),
