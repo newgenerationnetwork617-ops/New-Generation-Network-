@@ -94,7 +94,7 @@ Future<void> main() async {
 
 class NewGenerationNetworkApp extends StatefulWidget {
   const NewGenerationNetworkApp({super.key});
-  static const primaryBlue = Color(0xFF073B8C);
+  static const primaryBlue = Color(0xFF1746A2);
   static const accentGold = Color(0xFFD4AF37);
 
 
@@ -104,9 +104,6 @@ class NewGenerationNetworkApp extends StatefulWidget {
 
 class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
   ThemeMode themeMode = ThemeMode.system;
-  static const primaryBlue = Color(0xFF1746A2);
-  static const accentGold = Color(0xFFFFC94A);
-
   @override
   void initState() {
     super.initState();
@@ -652,7 +649,7 @@ class _HomeQuickLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ActionChip(
-      avatar: Icon(icon, size: 17, color: NewGenerationNetworkApp.primaryBlue),
+      avatar: Icon(icon, size: 17, color: Theme.of(context).brightness == Brightness.dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
       onPressed: onTap,
       backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF142238) : Colors.white,
