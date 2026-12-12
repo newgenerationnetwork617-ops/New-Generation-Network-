@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'daily_local_notification_service.dart';
+import 'in_app_notifications.dart';
 import 'community_archive_manager_page.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -17,6 +18,7 @@ class _SettingsPageState extends State<SettingsPage> {
   bool eveningReflectionEnabled = true;
   bool specialGreetingsEnabled = true;
   bool notificationSettingsLoaded = false;
+  bool notificationSoundEnabled = true;
 
   @override
   void initState() {
@@ -30,12 +32,14 @@ class _SettingsPageState extends State<SettingsPage> {
     final devotional = await service.devotionalEnabled();
     final evening = await service.eveningReflectionEnabled();
     final greetings = await service.specialGreetingsEnabled();
+    final alertSound = await InAppNotificationService.instance.soundEnabled();
     if (!mounted) return;
     setState(() {
       dailyVerseEnabled = verse;
       devotionalEnabled = devotional;
       eveningReflectionEnabled = evening;
       specialGreetingsEnabled = greetings;
+      notificationSoundEnabled = alertSound;
       notificationSettingsLoaded = true;
     });
   }
@@ -58,6 +62,11 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _setSpecialGreetings(bool enabled) async {
     setState(() => specialGreetingsEnabled = enabled);
     await DailyLocalNotificationService.instance.setSpecialGreetingsEnabled(enabled);
+  }
+
+  Future<void> _setNotificationSound(bool enabled) async {
+    setState(() => notificationSoundEnabled = enabled);
+    await InAppNotificationService.instance.setSoundEnabled(enabled);
   }
 
   Future<void> openLink(String url) async {
@@ -93,6 +102,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 RadioListTile<ThemeMode>(title: Text('Light mode'), value: ThemeMode.light),
                 RadioListTile<ThemeMode>(title: Text('Dark mode'), value: ThemeMode.dark),
               ]),
+            ),
+          ]),
+          section('App Alerts', [
+            SwitchListTile(
+              secondary: const Icon(Icons.volume_up_rounded),
+              title: const Text('In-app alert sound'),
+              subtitle: const Text('Play a short alert when a new community message or announcement arrives'),
+              value: notificationSoundEnabled,
+              onChanged: notificationSettingsLoaded ? _setNotificationSound : null,
             ),
           ]),
           section('Daily Notifications', [
