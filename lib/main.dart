@@ -73,27 +73,36 @@ Future<void> _initializeAppNotificationsSafely() async {
   await _initializePushNotificationsSafely();
 }
 
+late Future<void> _supabaseInitialization;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
 
-  // Render NGN before initializing notification plugins. Device timezone and
-  // notification platform calls can be slow or unavailable on some phones;
-  // they must never hold the app on a blank startup screen.
-  // Render the app before starting optional notification setup. If Firebase,
-  // Google Play services, or notification permissions are unavailable, NGN
-  // must still open normally instead of remaining on a black screen.
+  // Start Supabase initialization without blocking Flutter's first frame.
+  // If initialization stalls or fails, show a branded diagnostic screen rather
+  // than leaving Android on its native white launch window.
+  _supabaseInitialization = Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  ).timeout(const Duration(seconds: 30));
+
   PushNotificationService.instance.onNotificationTap =
       _handlePushNotificationRoute;
   runApp(const NewGenerationNetworkApp());
 
-  // Create the guest session first so the device token can be registered
-  // securely with the Supabase Edge Function.
-  unawaited(_initializeAppNotificationsSafely());
+  // Notification services start only after Supabase is ready. Their failures
+  // are isolated and cannot prevent the app UI from appearing.
+  unawaited(_supabaseInitialization.then<void>((_) async {
+    await _initializeAppNotificationsSafely();
+  }).catchError((Object error, StackTrace stackTrace) {
+    debugPrint('NGN Supabase startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }));
 }
 
 class NewGenerationNetworkApp extends StatefulWidget {
   const NewGenerationNetworkApp({super.key});
+  
   static const primaryBlue = Color(0xFF1746A2);
   static const accentGold = Color(0xFFD4AF37);
 
@@ -189,13 +198,24 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         navigationBarTheme: const NavigationBarThemeData(height: 68, elevation: 0, backgroundColor: Color(0xFF101C2C), indicatorColor: Color(0xFF34445B)),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF142238), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2B3A50)))),
       ),
-      home: SplashScreen(onDone: () {
-        final navigator = appNavigatorKey.currentState;
-        if (navigator == null || !navigator.mounted) return;
-        navigator.pushReplacement(
-          MaterialPageRoute<void>(builder: (_) => const MainShell()),
-        );
-      }),
+      home: FutureBuilder<void>(
+        future: _supabaseInitialization,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _StartupLoadingScreen();
+          }
+          if (snapshot.hasError) {
+            return _StartupErrorScreen(error: snapshot.error);
+          }
+          return SplashScreen(onDone: () {
+            final navigator = appNavigatorKey.currentState;
+            if (navigator == null || !navigator.mounted) return;
+            navigator.pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const MainShell()),
+            );
+          });
+        },
+      ),
       navigatorKey: appNavigatorKey,
     );
   }
@@ -803,6 +823,58 @@ class _MoreTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StartupLoadingScreen extends StatelessWidget {
+  const _StartupLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(
+      child: Padding(
+        padding: EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 20),
+            Text('Starting Holy Word [NGN]...', textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StartupErrorScreen extends StatelessWidget {
+  const _StartupErrorScreen({required this.error});
+  final Object? error;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/branding/ngn_team_logo.png', width: 112, height: 112),
+            const SizedBox(height: 20),
+            const Text('Holy Word [NGN] could not connect to its startup service.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            const Text('Please check your internet connection and reopen the app.',
+              textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            Text('Startup detail: $error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class SplashScreen extends StatefulWidget {
