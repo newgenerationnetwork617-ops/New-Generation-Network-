@@ -746,6 +746,8 @@ class _MoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
