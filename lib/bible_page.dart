@@ -903,11 +903,9 @@ class _BibleChapterPageState extends State<BibleChapterPage> {
                         TextSpan(
                           text: '${verse.number} ',
                           style: TextStyle(
-                            color: Colors.black,
+                            color: isDarkMode ? const Color(0xFFE0AD25) : Colors.black,
                             fontWeight: FontWeight.w900,
-                            backgroundColor: isDarkMode
-                                ? const Color(0xFFE8E8E8)
-                                : selectionColor,
+                            backgroundColor: selectionColor,
                           ),
                         ),
                         TextSpan(
