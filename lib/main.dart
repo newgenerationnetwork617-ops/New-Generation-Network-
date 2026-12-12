@@ -49,8 +49,36 @@ Future<void> _refreshHomeScreenWidgetsSafely() async {
   }
 }
 
+void _handlePushNotificationRoute(String route) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null || !navigator.mounted) return;
+    switch (route) {
+      case 'community':
+        navigator.push(MaterialPageRoute(builder: (_) => const CommunityPage()));
+        break;
+      case 'devotionals':
+        navigator.push(MaterialPageRoute(builder: (_) => const DevotionalsPage()));
+        break;
+      case 'announcements':
+        navigator.push(MaterialPageRoute(builder: (_) => const AnnouncementsPage()));
+        break;
+      case 'teachings':
+        navigator.push(MaterialPageRoute(builder: (_) => const TeachingsPage()));
+        break;
+      case 'events':
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsPage()));
+        break;
+      case 'home':
+      default:
+        navigator.popUntil((route) => route.isFirst);
+    }
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PushNotificationService.instance.onNotificationTap = _handlePushNotificationRoute;
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
 
   // Render NGN before initializing notification plugins. Device timezone and
@@ -161,13 +189,13 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
           primary: primaryBlue,
           secondary: accentGold,
           tertiary: const Color(0xFF45C7A4),
-          surface: const Color(0xFF0D2040),
+          surface: const Color(0xFF1A2635),
         ),
-        scaffoldBackgroundColor: const Color(0xFF07152B),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF081B3A), foregroundColor: Colors.white, surfaceTintColor: Colors.transparent, elevation: 0, titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.2), iconTheme: IconThemeData(color: Color(0xFFE0AD25))),
-        cardTheme: CardThemeData(color: const Color(0xFF10284B), surfaceTintColor: Colors.transparent, elevation: 0, shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFF244B7A)), borderRadius: BorderRadius.circular(18))),
-        navigationBarTheme: NavigationBarThemeData(height: 72, elevation: 0, backgroundColor: const Color(0xFF081A36), indicatorColor: const Color(0xFF183E75), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? const Color(0xFFE0AD25) : const Color(0xFFDCE6F7))), labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFDCE6F7)))), 
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF10284B), hintStyle: const TextStyle(color: Color(0xFF9AABC5)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF244B7A))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF244B7A))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE0AD25), width: 1.5))),
+        scaffoldBackgroundColor: const Color(0xFF07111F),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF101B2A), foregroundColor: Colors.white, surfaceTintColor: Colors.transparent, elevation: 0, titleTextStyle: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.2), iconTheme: IconThemeData(color: Color(0xFFE0AD25))),
+        cardTheme: CardThemeData(color: const Color(0xFF1A2635), surfaceTintColor: Colors.transparent, elevation: 0, shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFF344255)), borderRadius: BorderRadius.circular(18))),
+        navigationBarTheme: NavigationBarThemeData(height: 72, elevation: 0, backgroundColor: const Color(0xFF111C2B), indicatorColor: const Color(0xFF34465C), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? const Color(0xFFE0AD25) : const Color(0xFFDCE6F7))), labelTextStyle: WidgetStatePropertyAll(TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFDCE6F7)))), 
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF1A2838), hintStyle: const TextStyle(color: Color(0xFF9AABC5)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344255))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF294C75))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE0AD25), width: 1.5))),
       ),
       home: SplashScreen(onDone: () => Navigator.of(appNavigatorKey.currentContext!).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()))),
       navigatorKey: appNavigatorKey,
@@ -232,7 +260,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   Future<void> _restoreSelectedTab() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (!mounted || PushNotificationService.instance.openedRoute.value != null) return;
+      if (!mounted) return;
       final savedIndex = prefs.getInt(_selectedTabPreferenceKey) ?? 0;
       if (savedIndex >= 0 && savedIndex < 6 && savedIndex != index) {
         setState(() => index = savedIndex);
@@ -263,8 +291,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     unawaited(_restoreSelectedTab());
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
-    PushNotificationService.instance.openedRoute.addListener(_handlePushNotificationTap);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _handlePushNotificationTap());
+    PushNotificationService.instance.onNotificationTap = _handlePushNotificationTap;
     _scheduleLocalMidnightRefresh();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Notification scheduling is optional and can take time on some devices.
@@ -273,11 +300,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     });
   }
 
-  void _handlePushNotificationTap() {
-    final service = PushNotificationService.instance;
-    final route = service.openedRoute.value;
-    if (route == null || !mounted) return;
-    service.openedRoute.value = null;
+  void _handlePushNotificationTap(String route) {
+    if (!mounted) return;
     final destination = switch (route) {
       'community' => 4,
       'devotionals' => 2,
@@ -352,7 +376,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     DailyLocalNotificationService.instance.openedPayload.removeListener(_handleDailyNotificationTap);
-    PushNotificationService.instance.openedRoute.removeListener(_handlePushNotificationTap);
+    PushNotificationService.instance.onNotificationTap = null;
     _dayRefreshTimer?.cancel();
     super.dispose();
   }
