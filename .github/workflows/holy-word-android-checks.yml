@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/holy-word-study-and-growth
+      - feature/external-push-only-nov30
   pull_request:
     branches:
       - redesign/holy-word-gold-notes-community
