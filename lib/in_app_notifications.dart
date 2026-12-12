@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -6,11 +9,13 @@ class InAppNotificationService {
   InAppNotificationService._();
 
   static final InAppNotificationService instance = InAppNotificationService._();
+  static const String soundEnabledKey = 'ngn_notification_sound_enabled';
 
   final client = Supabase.instance.client;
   final ValueNotifier<int> communityUnread = ValueNotifier<int>(0);
   final ValueNotifier<int> announcementsUnread = ValueNotifier<int>(0);
   bool _started = false;
+  DateTime? _lastAlertAt;
 
   String _now() => DateTime.now().toUtc().toIso8601String();
 
@@ -45,12 +50,64 @@ class InAppNotificationService {
           callback: (_) => refreshCommunityCount(),
         )
         .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'community_messages',
+          callback: (payload) {
+            final authorId = payload.newRecord['author_id']?.toString();
+            if (authorId != client.auth.currentUser?.id) {
+              unawaited(playAlert());
+            }
+          },
+        )
+        .onPostgresChanges(
           event: PostgresChangeEvent.all,
           schema: 'public',
           table: 'announcements',
           callback: (_) => refreshAnnouncementCount(),
         )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.insert,
+          schema: 'public',
+          table: 'announcements',
+          callback: (payload) {
+            final publishedAt = DateTime.tryParse(
+              payload.newRecord['published_at']?.toString() ?? '',
+            );
+            if (publishedAt == null ||
+                !publishedAt.isAfter(DateTime.now())) {
+              unawaited(playAlert());
+            }
+          },
+        )
         .subscribe();
+  }
+
+  Future<bool> soundEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(soundEnabledKey) ?? true;
+  }
+
+  Future<void> setSoundEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(soundEnabledKey, enabled);
+  }
+
+  /// Debounces realtime and FCM events so the same update only beeps once.
+  Future<void> playAlert() async {
+    if (!await soundEnabled()) return;
+    final now = DateTime.now();
+    final previous = _lastAlertAt;
+    if (previous != null &&
+        now.difference(previous) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastAlertAt = now;
+    try {
+      await SystemSound.play(SystemSoundType.alert);
+    } catch (_) {
+      // Notification sound is optional and must not affect app use.
+    }
   }
 
   Future<void> refreshCounts() async {
