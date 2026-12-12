@@ -36,8 +36,36 @@ Future<void> _initializePushNotificationsSafely() async {
   }
 }
 
+void _handlePushNotificationRoute(String route) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null || !navigator.mounted) return;
+    switch (route) {
+      case 'community':
+        navigator.push(MaterialPageRoute(builder: (_) => const CommunityPage()));
+        break;
+      case 'devotionals':
+        navigator.push(MaterialPageRoute(builder: (_) => const DevotionalsPage()));
+        break;
+      case 'announcements':
+        navigator.push(MaterialPageRoute(builder: (_) => const AnnouncementsPage()));
+        break;
+      case 'teachings':
+        navigator.push(MaterialPageRoute(builder: (_) => const TeachingsPage()));
+        break;
+      case 'events':
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsPage()));
+        break;
+      case 'home':
+      default:
+        navigator.popUntil((route) => route.isFirst);
+    }
+  });
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  PushNotificationService.instance.onNotificationTap = _handlePushNotificationRoute;
   await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
 
   // Render NGN before initializing notification plugins. Device timezone and
