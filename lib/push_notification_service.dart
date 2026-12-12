@@ -183,6 +183,7 @@ class PushNotificationService {
 
   Future<String?> getDeviceToken() async {
     if (!_initialized) await initialize();
-    return _currentToken ?? _messaging.getToken();
+    if (_currentToken != null) return _currentToken;
+    return _messaging.getToken();
   }
 }
