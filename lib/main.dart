@@ -73,7 +73,7 @@ Future<void> _initializeAppNotificationsSafely() async {
   await _initializePushNotificationsSafely();
 }
 
-late Future<void> _supabaseInitialization;
+Future<void> _supabaseInitialization = Future<void>.value();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
