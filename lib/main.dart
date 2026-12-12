@@ -246,11 +246,38 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int index = 0;
+  bool _tabSelectionChanged = false;
   Timer? _dayRefreshTimer;
+
+  Future<void> _restoreSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedIndex = prefs.getInt('ngn_selected_main_tab');
+      if (!mounted || _tabSelectionChanged || savedIndex == null ||
+          savedIndex < 0 || savedIndex >= 6) {
+        return;
+      }
+      setState(() => index = savedIndex);
+    } catch (error) {
+      debugPrint('NGN could not restore selected tab: $error');
+    }
+  }
+
+  void _setTab(int value) {
+    if (value < 0 || value >= 6) return;
+    _tabSelectionChanged = true;
+    setState(() => index = value);
+    SharedPreferences.getInstance().then(
+      (prefs) => prefs.setInt('ngn_selected_main_tab', value),
+    ).catchError((error) {
+      debugPrint('NGN could not save selected tab: $error');
+    });
+  }
 
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreSelectedTab());
     WidgetsBinding.instance.addObserver(this);
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
     _scheduleLocalMidnightRefresh();
@@ -285,9 +312,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         MaterialPageRoute(builder: (_) => const DevotionalsPage()),
       );
     } else if (payload.startsWith('word:')) {
-      setState(() => index = 0);
+      _setTab(0);
     } else if (payload.startsWith('reflection:')) {
-      setState(() => index = 2);
+      _setTab(2);
     }
   }
 
@@ -358,7 +385,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: index,
-        onDestinationSelected: (value) => setState(() => index = value),
+        onDestinationSelected: _setTab,
         destinations: [
           const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'Bible'),
