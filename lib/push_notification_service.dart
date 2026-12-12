@@ -24,7 +24,8 @@ class PushNotificationService {
 
   static const String _installationIdKey = 'ngn_push_installation_id';
 
-  final FirebaseMessaging _messaging = FirebaseMessaging.instance;
+  // Resolve FirebaseMessaging lazily: Firebase.initializeApp() must finish first.
+  FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
 
