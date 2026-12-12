@@ -189,7 +189,13 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         navigationBarTheme: const NavigationBarThemeData(height: 68, elevation: 0, backgroundColor: Color(0xFF101C2C), indicatorColor: Color(0xFF34445B)),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF142238), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2B3A50)))),
       ),
-      home: SplashScreen(onDone: () => Navigator.of(appNavigatorKey.currentContext!).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()))),
+      home: SplashScreen(onDone: () {
+        final navigator = appNavigatorKey.currentState;
+        if (navigator == null || !navigator.mounted) return;
+        navigator.pushReplacement(
+          MaterialPageRoute<void>(builder: (_) => const MainShell()),
+        );
+      }),
       navigatorKey: appNavigatorKey,
     );
   }
