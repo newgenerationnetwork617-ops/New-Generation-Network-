@@ -263,15 +263,20 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _saveSelectedTab(int value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ngn_selected_main_tab', value);
+    } catch (error) {
+      debugPrint('NGN could not save selected tab: $error');
+    }
+  }
+
   void _setTab(int value) {
     if (value < 0 || value >= 6) return;
     _tabSelectionChanged = true;
     setState(() => index = value);
-    SharedPreferences.getInstance().then(
-      (prefs) => prefs.setInt('ngn_selected_main_tab', value),
-    ).catchError((error) {
-      debugPrint('NGN could not save selected tab: $error');
-    });
+    unawaited(_saveSelectedTab(value));
   }
 
   @override
