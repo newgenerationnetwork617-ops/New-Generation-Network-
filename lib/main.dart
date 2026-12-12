@@ -129,9 +129,9 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         useMaterial3: true,
         fontFamily: 'Roboto',
         visualDensity: VisualDensity.standard,
-        colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue).copyWith(
-          primary: primaryBlue,
-          secondary: accentGold,
+        colorScheme: ColorScheme.fromSeed(seedColor: NewGenerationNetworkApp.primaryBlue).copyWith(
+          primary: NewGenerationNetworkApp.primaryBlue,
+          secondary: NewGenerationNetworkApp.accentGold,
           tertiary: const Color(0xFF12A887),
           surface: Colors.white,
           onSurface: const Color(0xFF171A1F),
@@ -139,7 +139,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         scaffoldBackgroundColor: const Color(0xFFF2F5FA),
         dividerColor: const Color(0xFFE3E8F0),
         appBarTheme: const AppBarTheme(
-          backgroundColor: primaryBlue,
+          backgroundColor: NewGenerationNetworkApp.primaryBlue,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
@@ -162,7 +162,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8DDE6))),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8DDE6))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: primaryBlue, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: NewGenerationNetworkApp.primaryBlue, width: 1.5)),
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w700))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w700))),
@@ -177,9 +177,9 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue, brightness: Brightness.dark).copyWith(
+        colorScheme: ColorScheme.fromSeed(seedColor: NewGenerationNetworkApp.primaryBlue, brightness: Brightness.dark).copyWith(
           primary: const Color(0xFF9ABEFF),
-          secondary: accentGold,
+          secondary: NewGenerationNetworkApp.accentGold,
           tertiary: const Color(0xFF45C7A4),
           surface: const Color(0xFF102A50),
         ),
