@@ -15,6 +15,9 @@ void main() {
 
   testWidgets('N.G.N. splash and home load', (WidgetTester tester) async {
     await tester.pumpWidget(const NewGenerationNetworkApp());
+    // FutureBuilder needs a frame to observe the already-completed startup future.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
 
     expect(find.text('NEW GENERATION NETWORK'), findsOneWidget);
     expect(

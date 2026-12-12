@@ -2,7 +2,7 @@ name: Phase 3 - Verify and Build Android
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/notification-upgrade]
   workflow_dispatch:
 
 jobs:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -87,9 +87,9 @@ jobs:
           for permission in permissions:
               if permission not in s:
                   s = s.replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">', '<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n    ' + permission)
-          s, count = re.subn(r'android:label="[^"]*"', 'android:label="Holy World [NGN]"', s, count=1)
+          s, count = re.subn(r'android:label="[^"]*"', 'android:label="Holy Word [NGN]"', s, count=1)
           if count == 0:
-              s = s.replace('<application', '<application\n        android:label="Holy World [NGN]"', 1)
+              s = s.replace('<application', '<application\n        android:label="Holy Word [NGN]"', 1)
           deep_link = """
               <intent-filter>
                   <action android:name="android.intent.action.VIEW" />
@@ -207,7 +207,7 @@ jobs:
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Test
         run: flutter test

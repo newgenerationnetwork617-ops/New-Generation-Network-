@@ -36,26 +36,74 @@ Future<void> _initializePushNotificationsSafely() async {
   }
 }
 
+void _handlePushNotificationRoute(String route) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+    switch (route) {
+      case 'community':
+        navigator.push(MaterialPageRoute(builder: (_) => const CommunityPage()));
+        break;
+      case 'devotionals':
+        navigator.push(MaterialPageRoute(builder: (_) => const DevotionalsPage()));
+        break;
+      case 'announcements':
+        navigator.push(MaterialPageRoute(builder: (_) => const AnnouncementsPage()));
+        break;
+      case 'teachings':
+        navigator.push(MaterialPageRoute(builder: (_) => const TeachingsPage()));
+        break;
+      case 'events':
+        navigator.push(MaterialPageRoute(builder: (_) => const EventsPage()));
+        break;
+      case 'home':
+      default:
+        navigator.popUntil((route) => route.isFirst);
+    }
+  });
+}
+
+Future<void> _initializeAppNotificationsSafely() async {
+  try {
+    await InAppNotificationService.instance.initialize();
+  } catch (error, stackTrace) {
+    debugPrint('NGN in-app notification setup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
+  await _initializePushNotificationsSafely();
+}
+
+Future<void> _supabaseInitialization = Future<void>.value();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(url: supabaseUrl, publishableKey: supabasePublishableKey);
 
-  // Render NGN before initializing notification plugins. Device timezone and
-  // notification platform calls can be slow or unavailable on some phones;
-  // they must never hold the app on a blank startup screen.
-  // Render the app before starting optional notification setup. If Firebase,
-  // Google Play services, or notification permissions are unavailable, NGN
-  // must still open normally instead of remaining on a black screen.
+  // Start Supabase initialization without blocking Flutter's first frame.
+  // If initialization stalls or fails, show a branded diagnostic screen rather
+  // than leaving Android on its native white launch window.
+  _supabaseInitialization = Supabase.initialize(
+    url: supabaseUrl,
+    publishableKey: supabasePublishableKey,
+  ).timeout(const Duration(seconds: 30));
+
+  PushNotificationService.instance.onNotificationTap =
+      _handlePushNotificationRoute;
   runApp(const NewGenerationNetworkApp());
 
-  unawaited(_initializePushNotificationsSafely());
-  // In-app counters and guest chat identity can refresh after the first frame.
-  unawaited(InAppNotificationService.instance.initialize());
+  // Notification services start only after Supabase is ready. Their failures
+  // are isolated and cannot prevent the app UI from appearing.
+  unawaited(_supabaseInitialization.then<void>((_) async {
+    await _initializeAppNotificationsSafely();
+  }).catchError((Object error, StackTrace stackTrace) {
+    debugPrint('NGN Supabase startup failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }));
 }
 
 class NewGenerationNetworkApp extends StatefulWidget {
   const NewGenerationNetworkApp({super.key});
-  static const primaryBlue = Color(0xFF073B8C);
+  
+  static const primaryBlue = Color(0xFF1746A2);
   static const accentGold = Color(0xFFD4AF37);
 
 
@@ -65,9 +113,6 @@ class NewGenerationNetworkApp extends StatefulWidget {
 
 class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
   ThemeMode themeMode = ThemeMode.system;
-  static const primaryBlue = Color(0xFF1746A2);
-  static const accentGold = Color(0xFFFFC94A);
-
   @override
   void initState() {
     super.initState();
@@ -93,9 +138,9 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         useMaterial3: true,
         fontFamily: 'Roboto',
         visualDensity: VisualDensity.standard,
-        colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue).copyWith(
-          primary: primaryBlue,
-          secondary: accentGold,
+        colorScheme: ColorScheme.fromSeed(seedColor: NewGenerationNetworkApp.primaryBlue).copyWith(
+          primary: NewGenerationNetworkApp.primaryBlue,
+          secondary: NewGenerationNetworkApp.accentGold,
           tertiary: const Color(0xFF12A887),
           surface: Colors.white,
           onSurface: const Color(0xFF171A1F),
@@ -103,7 +148,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
         scaffoldBackgroundColor: const Color(0xFFF2F5FA),
         dividerColor: const Color(0xFFE3E8F0),
         appBarTheme: const AppBarTheme(
-          backgroundColor: primaryBlue,
+          backgroundColor: NewGenerationNetworkApp.primaryBlue,
           foregroundColor: Colors.white,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
@@ -126,7 +171,7 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8DDE6))),
           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD8DDE6))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: primaryBlue, width: 1.5)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: NewGenerationNetworkApp.primaryBlue, width: 1.5)),
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w700))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), textStyle: const TextStyle(fontWeight: FontWeight.w700))),
@@ -141,19 +186,36 @@ class _NewGenerationNetworkAppState extends State<NewGenerationNetworkApp> {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(seedColor: primaryBlue, brightness: Brightness.dark).copyWith(
+        colorScheme: ColorScheme.fromSeed(seedColor: NewGenerationNetworkApp.primaryBlue, brightness: Brightness.dark).copyWith(
           primary: const Color(0xFF9ABEFF),
-          secondary: accentGold,
+          secondary: NewGenerationNetworkApp.accentGold,
           tertiary: const Color(0xFF45C7A4),
           surface: const Color(0xFF102A50),
         ),
-        scaffoldBackgroundColor: const Color(0xFF061B3A),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF081629), surfaceTintColor: Colors.transparent, elevation: 0),
-        cardTheme: CardThemeData(color: const Color(0xFF13233A), surfaceTintColor: Colors.transparent, elevation: 0, shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFF263B57)), borderRadius: BorderRadius.circular(16))),
-        navigationBarTheme: const NavigationBarThemeData(height: 68, elevation: 0, backgroundColor: Color(0xFF0D1E33), indicatorColor: Color(0xFF1B3A62)),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF13233A), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF304660)))),
+        scaffoldBackgroundColor: const Color(0xFF081525),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF0D1B2E), surfaceTintColor: Colors.transparent, elevation: 0),
+        cardTheme: CardThemeData(color: const Color(0xFF142238), surfaceTintColor: Colors.transparent, elevation: 0, shape: RoundedRectangleBorder(side: const BorderSide(color: Color(0xFF26364A)), borderRadius: BorderRadius.circular(16))),
+        navigationBarTheme: const NavigationBarThemeData(height: 68, elevation: 0, backgroundColor: Color(0xFF101C2C), indicatorColor: Color(0xFF34445B)),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF142238), border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF2B3A50)))),
       ),
-      home: SplashScreen(onDone: () => Navigator.of(appNavigatorKey.currentContext!).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()))),
+      home: FutureBuilder<void>(
+        future: _supabaseInitialization,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const _StartupLoadingScreen();
+          }
+          if (snapshot.hasError) {
+            return _StartupErrorScreen(error: snapshot.error);
+          }
+          return SplashScreen(onDone: () {
+            final navigator = appNavigatorKey.currentState;
+            if (navigator == null || !navigator.mounted) return;
+            navigator.pushReplacement(
+              MaterialPageRoute<void>(builder: (_) => const MainShell()),
+            );
+          });
+        },
+      ),
       navigatorKey: appNavigatorKey,
     );
   }
@@ -210,11 +272,43 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int index = 0;
+  bool _tabSelectionChanged = false;
   Timer? _dayRefreshTimer;
+
+  Future<void> _restoreSelectedTab() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedIndex = prefs.getInt('ngn_selected_main_tab');
+      if (!mounted || _tabSelectionChanged || savedIndex == null ||
+          savedIndex < 0 || savedIndex >= 6) {
+        return;
+      }
+      setState(() => index = savedIndex);
+    } catch (error) {
+      debugPrint('NGN could not restore selected tab: $error');
+    }
+  }
+
+  Future<void> _saveSelectedTab(int value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt('ngn_selected_main_tab', value);
+    } catch (error) {
+      debugPrint('NGN could not save selected tab: $error');
+    }
+  }
+
+  void _setTab(int value) {
+    if (value < 0 || value >= 6) return;
+    _tabSelectionChanged = true;
+    setState(() => index = value);
+    unawaited(_saveSelectedTab(value));
+  }
 
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreSelectedTab());
     WidgetsBinding.instance.addObserver(this);
     DailyLocalNotificationService.instance.openedPayload.addListener(_handleDailyNotificationTap);
     _scheduleLocalMidnightRefresh();
@@ -249,9 +343,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         MaterialPageRoute(builder: (_) => const DevotionalsPage()),
       );
     } else if (payload.startsWith('word:')) {
-      setState(() => index = 0);
+      _setTab(0);
     } else if (payload.startsWith('reflection:')) {
-      setState(() => index = 2);
+      _setTab(2);
     }
   }
 
@@ -322,7 +416,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         height: 76,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: index,
-        onDestinationSelected: (value) => setState(() => index = value),
+        onDestinationSelected: _setTab,
         destinations: [
           const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'Bible'),
@@ -396,13 +490,13 @@ class HomeContent extends StatelessWidget {
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFF123A82), Color(0xFF1764C0), Color(0xFF0D2D64)],
+                      colors: [Color(0xFF1A3658), Color(0xFF23466E), Color(0xFF1A3658)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .45)),
-                    boxShadow: const [BoxShadow(color: Color(0x26123A82), blurRadius: 26, offset: Offset(0, 11))],
+                    border: Border.all(color: const Color(0xFF45617F).withValues(alpha: .55)),
+                    boxShadow: const [BoxShadow(color: Color(0x18000000), blurRadius: 18, offset: Offset(0, 7))],
                   ),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
@@ -446,13 +540,13 @@ class HomeContent extends StatelessWidget {
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: dark
-                        ? const [Color(0xFF18345B), Color(0xFF12243D)]
+                        ? const [Color(0xFF17283D), Color(0xFF142238)]
                         : const [Color(0xFFFFF8E5), Color(0xFFFFFDF7)],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .65), width: 1.2),
+                  border: Border.all(color: dark ? const Color(0xFF2B3C52) : NewGenerationNetworkApp.accentGold.withValues(alpha: .55), width: 1),
                 ),
                 child: Row(children: [
                   Container(
@@ -504,9 +598,9 @@ class HomeContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
-                color: dark ? const Color(0xFF162238) : const Color(0xFFFFFBEE),
+                color: dark ? const Color(0xFF142238) : const Color(0xFFFFFBEE),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .38)),
+                border: Border.all(color: dark ? const Color(0xFF2B3C52) : NewGenerationNetworkApp.accentGold.withValues(alpha: .38)),
               ),
               child: const Row(children: [
                 Icon(Icons.church_outlined, color: NewGenerationNetworkApp.accentGold),
@@ -613,11 +707,11 @@ class _HomeQuickLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ActionChip(
-      avatar: Icon(icon, size: 17, color: NewGenerationNetworkApp.primaryBlue),
+      avatar: Icon(icon, size: 17, color: Theme.of(context).brightness == Brightness.dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
       onPressed: onTap,
-      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF162238) : Colors.white,
-      side: BorderSide(color: NewGenerationNetworkApp.primaryBlue.withValues(alpha: .18)),
+      backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF142238) : Colors.white,
+      side: BorderSide(color: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF34445B) : NewGenerationNetworkApp.primaryBlue.withValues(alpha: .18)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     );
   }
@@ -644,14 +738,14 @@ class _HomeFeatureCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: dark ? const Color(0xFF162238) : Colors.white,
+          color: dark ? const Color(0xFF142238) : Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: dark ? const Color(0xFF26364F) : const Color(0xFFE7EAF0)),
+          border: Border.all(color: dark ? const Color(0xFF26364A) : const Color(0xFFE7EAF0)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Container(
             width: 40, height: 40,
-            decoration: BoxDecoration(color: const Color(0xFF0B5ED7).withValues(alpha: .09), borderRadius: BorderRadius.circular(11)),
+            decoration: BoxDecoration(color: dark ? const Color(0xFF263A52) : const Color(0xFF0B5ED7).withValues(alpha: .07), borderRadius: BorderRadius.circular(11)),
             child: title == 'Community'
                 ? _NotificationBadgeIcon(
                     icon: icon,
@@ -664,7 +758,7 @@ class _HomeFeatureCard extends StatelessWidget {
                         unread: InAppNotificationService.instance.announcementsUnread,
                         color: NewGenerationNetworkApp.primaryBlue,
                       )
-                    : Icon(icon, color: NewGenerationNetworkApp.primaryBlue, size: 22),
+                    : Icon(icon, color: dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue, size: 22),
           ),
           const Spacer(),
           Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -710,16 +804,18 @@ class _MoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final iconColor = dark ? NewGenerationNetworkApp.accentGold : NewGenerationNetworkApp.primaryBlue;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
         leading: badge == null
-            ? Icon(icon, color: NewGenerationNetworkApp.primaryBlue)
+            ? Icon(icon, color: iconColor)
             : _NotificationBadgeIcon(
                 icon: icon,
                 unread: badge!,
-                color: NewGenerationNetworkApp.primaryBlue,
+                color: iconColor,
               ),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         trailing: const Icon(Icons.chevron_right_rounded),
@@ -727,6 +823,58 @@ class _MoreTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StartupLoadingScreen extends StatelessWidget {
+  const _StartupLoadingScreen();
+
+  @override
+  Widget build(BuildContext context) => const Scaffold(
+    body: Center(
+      child: Padding(
+        padding: EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 20),
+            Text('Starting Holy Word [NGN]...', textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _StartupErrorScreen extends StatelessWidget {
+  const _StartupErrorScreen({required this.error});
+  final Object? error;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset('assets/branding/ngn_team_logo.png', width: 112, height: 112),
+            const SizedBox(height: 20),
+            const Text('Holy Word [NGN] could not connect to its startup service.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            const Text('Please check your internet connection and reopen the app.',
+              textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            Text('Startup detail: $error',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Colors.grey)),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class SplashScreen extends StatefulWidget {
