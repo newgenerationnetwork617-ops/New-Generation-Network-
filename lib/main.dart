@@ -408,35 +408,106 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               foregroundColor: const Color(0xFF081629),
               child: const Icon(Icons.menu_rounded),
             ),
-      bottomNavigationBar: NavigationBarTheme(
-        data: const NavigationBarThemeData(
-          labelTextStyle: WidgetStatePropertyAll(
-            TextStyle(fontSize: 9.5, fontWeight: FontWeight.w600),
-          ),
-        ),
-        child: NavigationBar(
-        height: 76,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        selectedIndex: index,
-        onDestinationSelected: _selectTab,
-        destinations: [
-          const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          const NavigationDestination(icon: Icon(Icons.auto_stories_outlined), selectedIcon: Icon(Icons.auto_stories_rounded), label: 'Bible'),
-          const NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny_rounded), label: 'Devotion'),
-          const NavigationDestination(icon: Icon(Icons.play_circle_outline_rounded), selectedIcon: Icon(Icons.play_circle_fill_rounded), label: 'Teachings'),
-          NavigationDestination(
-            icon: _NotificationBadgeIcon(
-              icon: Icons.groups_outlined,
-              unread: InAppNotificationService.instance.communityUnread,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 9),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(
+                color: Theme.of(context).dividerColor.withValues(alpha: .22),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(
+                    alpha: Theme.of(context).brightness == Brightness.dark ? .24 : .09,
+                  ),
+                  blurRadius: 22,
+                  offset: const Offset(0, 7),
+                ),
+              ],
             ),
-            selectedIcon: _NotificationBadgeIcon(
-              icon: Icons.groups_rounded,
-              unread: InAppNotificationService.instance.communityUnread,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(28),
+              child: NavigationBarTheme(
+                data: NavigationBarThemeData(
+                  height: 70,
+                  elevation: 0,
+                  backgroundColor: Colors.transparent,
+                  indicatorColor: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF263D5B)
+                      : const Color(0xFFE8F0FC),
+                  labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: states.contains(WidgetState.selected)
+                        ? FontWeight.w800
+                        : FontWeight.w600,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFE5ECF6)
+                        : const Color(0xFF344054),
+                  )),
+                  iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+                    size: 21,
+                    color: states.contains(WidgetState.selected)
+                        ? (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFBFD7FF)
+                            : const Color(0xFF174A91))
+                        : (Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFB5C0D0)
+                            : const Color(0xFF667085)),
+                  )),
+                ),
+                child: NavigationBar(
+                  height: 70,
+                  backgroundColor: Colors.transparent,
+                  elevation: 0,
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                  selectedIndex: index,
+                  onDestinationSelected: _selectTab,
+                  destinations: [
+                    const NavigationDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: 'Home',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.auto_stories_outlined),
+                      selectedIcon: Icon(Icons.auto_stories_rounded),
+                      label: 'Bible',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.wb_sunny_outlined),
+                      selectedIcon: Icon(Icons.wb_sunny_rounded),
+                      label: 'Devotion',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.play_circle_outline_rounded),
+                      selectedIcon: Icon(Icons.play_circle_fill_rounded),
+                      label: 'Teachings',
+                    ),
+                    NavigationDestination(
+                      icon: _NotificationBadgeIcon(
+                        icon: Icons.groups_outlined,
+                        unread: InAppNotificationService.instance.communityUnread,
+                      ),
+                      selectedIcon: _NotificationBadgeIcon(
+                        icon: Icons.groups_rounded,
+                        unread: InAppNotificationService.instance.communityUnread,
+                      ),
+                      label: 'Community',
+                    ),
+                    const NavigationDestination(
+                      icon: Icon(Icons.extension_outlined),
+                      selectedIcon: Icon(Icons.extension_rounded),
+                      label: 'Games',
+                    ),
+                  ],
+                ),
+              ),
             ),
-            label: 'Community',
           ),
-          const NavigationDestination(icon: Icon(Icons.extension_outlined), selectedIcon: Icon(Icons.extension_rounded), label: 'Games'),
-        ],
         ),
       ),
     );
@@ -543,32 +614,28 @@ class HomeContent extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: dark
-                        ? const [Color(0xFF18345B), Color(0xFF12243D)]
-                        : const [Color(0xFFFFF8E5), Color(0xFFFFFDF7)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                  color: dark ? const Color(0xFF17263A) : const Color(0xFFF8FAFD),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: dark ? const Color(0xFF34465C) : const Color(0xFFDCE5F1),
                   ),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .65), width: 1.2),
                 ),
                 child: Row(children: [
                   Container(
                     width: 54, height: 54,
-                    decoration: BoxDecoration(color: NewGenerationNetworkApp.accentGold.withValues(alpha: .18), borderRadius: BorderRadius.circular(16)),
-                    child: const Icon(Icons.favorite_rounded, color: NewGenerationNetworkApp.accentGold, size: 29),
+                    decoration: BoxDecoration(color: const Color(0xFF2457A6).withValues(alpha: .10), borderRadius: BorderRadius.circular(16)),
+                    child: const Icon(Icons.menu_book_rounded, color: Color(0xFF2457A6), size: 29),
                   ),
                   const SizedBox(width: 15),
                   const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('YOUR DAILY DEVOTIONAL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.05, color: NewGenerationNetworkApp.accentGold)),
+                    Text('YOUR DAILY DEVOTIONAL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.05, color: Color(0xFF2457A6))),
                     SizedBox(height: 5),
                     Text('Spend time in God’s Word', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                     SizedBox(height: 4),
                     Text('Read today’s message and grow in faith.', style: TextStyle(fontSize: 12.5, height: 1.35)),
                   ])),
                   const SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, color: dark ? Colors.white : NewGenerationNetworkApp.primaryBlue),
+                  Icon(Icons.arrow_forward_rounded, color: dark ? const Color(0xFFBFD7FF) : const Color(0xFF2457A6)),
                 ]),
               ),
             ),
@@ -791,7 +858,6 @@ class MorePage extends StatelessWidget {
           children: [
           _MoreTile(icon: Icons.campaign_rounded, title: 'Announcements', badge: InAppNotificationService.instance.announcementsUnread, onTap: () { InAppNotificationService.instance.markAnnouncementsRead(); open(context, const AnnouncementsPage()); }),
           _MoreTile(icon: Icons.event_rounded, title: 'Upcoming Events', onTap: () => open(context, const EventsPage())),
-          _MoreTile(icon: Icons.groups_rounded, title: 'Community', badge: InAppNotificationService.instance.communityUnread, onTap: () => open(context, const CommunityPage())),
           _MoreTile(icon: Icons.settings_rounded, title: 'Settings', onTap: () => open(context, SettingsPage(currentMode: context.findAncestorStateOfType<_NewGenerationNetworkAppState>()?.themeMode ?? ThemeMode.system, onThemeChanged: (mode) => context.findAncestorStateOfType<_NewGenerationNetworkAppState>()?.changeTheme(mode)))),
             _MoreTile(icon: Icons.admin_panel_settings_rounded, title: 'Administrator', onTap: () => open(context, const AdminLoginPage())),
           ],
