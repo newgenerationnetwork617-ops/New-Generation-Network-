@@ -5,6 +5,7 @@ on:
     branches:
       - feature/holy-word-study-and-growth
       - feature/external-push-only-nov30
+      - feature/editorial-home-floating-nav
   pull_request:
     branches:
       - redesign/holy-word-gold-notes-community
