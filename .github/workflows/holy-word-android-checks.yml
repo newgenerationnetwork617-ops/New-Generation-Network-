@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - redesign/holy-word-gold-notes-community
+      - feature/external-push-only-nov30
     paths:
       - 'lib/**'
       - 'android/**'
